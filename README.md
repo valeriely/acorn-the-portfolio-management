@@ -24,9 +24,24 @@ On first run the sample portfolio is copied from `src/lib/seed-store.json` into
 `data/` is git-ignored, so your real figures never get committed. `POST
 /api/reset` puts the sample portfolio back.
 
+## Screenshots
+
+All figures below come from the built-in sample portfolio.
+
+![Overview: headline figures, performance chart and portfolio cards](docs/screenshots/overview.png)
+
+| | |
+|---|---|
+| ![Holdings](docs/screenshots/holdings.png) | ![A single holding with its transaction history](docs/screenshots/holding-detail.png) |
+| **Holdings**: every position in detail | **One holding**: price history and every order |
+| ![Transactions](docs/screenshots/transactions.png) | ![Employer equity](docs/screenshots/equity.png) |
+| **Transactions**: add, edit and delete | **Employer equity**: RSU grants and vesting |
+| ![Dividends](docs/screenshots/dividends.png) | |
+| **Dividends**: projected and recorded income | |
+
 ---
 
-## The four screens
+## The screens
 
 | Route | What it answers |
 |---|---|
@@ -35,6 +50,7 @@ On first run the sample portfolio is copied from `src/lib/seed-store.json` into
 | `/holdings/[id]` | One position: price history with your own entries marked, and its full transaction record |
 | `/equity` | RSU grants, vesting schedule, vested vs unvested, upcoming tranches |
 | `/transactions` | The source of truth. Add, edit, delete — everything else recalculates |
+| `/dividends` | Projected yearly income from Singapore holdings, plus every dividend recorded |
 
 ## How the numbers are worked out
 
@@ -119,12 +135,17 @@ what points at it first.
 | POST / PATCH / DELETE | `/api/transactions[/id]` | |
 | POST / PATCH / DELETE | `/api/grants[/id]`, `/api/instruments[/id]` | |
 | PUT | `/api/prices` | manual price override |
+| GET | `/api/dividends` | projected dividend income from each holding's payout history |
+| GET / POST | `/api/backup` | export everything as one JSON file / import one (validated, current data saved first) |
 | POST | `/api/reset` | restore the example portfolio |
 
 ## Design
 
-A graphite dark theme. The palette is almost entirely neutral so that the two
-colours carrying financial meaning — gain and loss — are the only saturated
+A graphite dark theme with a pixel-art acorn as its mark. The Overview's four
+headline cards carry the only decoration: grainy mesh-gradient fills (blurred
+colour clouds with film grain), with gains and losses shown in white with their
+sign so they stay readable on colour. Everywhere else the palette is almost
+entirely neutral, so that the two colours carrying financial meaning — gain and loss — are the only saturated
 things on screen, and a single accent carries interaction. Every colour was
 checked for contrast against the two surfaces it sits on; the chart series
 palette is a validated categorical set that clears colour-vision-deficiency
