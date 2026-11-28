@@ -1,0 +1,156 @@
+# Acorn
+
+A personal investment dashboard: stocks and ETFs across several brokerages, plus
+employer RSUs, consolidated into one view and reported in SGD while each holding
+keeps its own trading currency.
+
+Built for one person's own portfolio. There is no login, no multi-user anything,
+and no brokerage integration — transactions are entered by hand and everything
+else is derived from them. It does not track which brokerage holds what; it
+tracks what you own, in total.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+> **All data in this repository is fictional.** The app ships with a made-up
+> sample portfolio (nine holdings, two RSU grants, a stock split, a part sale,
+> and dividends) so every screen has something to show. No real positions,
+> amounts or personal details are included.
+
+On first run the sample portfolio is copied from `src/lib/seed-store.json` into
+`data/store.json`, which is where your own entries are saved from then on.
+`data/` is git-ignored, so your real figures never get committed. `POST
+/api/reset` puts the sample portfolio back.
+
+---
+
+## The four screens
+
+| Route | What it answers |
+|---|---|
+| `/` | What is it worth, what did it cost, what has it made, what do I own |
+| `/holdings` | Every position in detail |
+| `/holdings/[id]` | One position: price history with your own entries marked, and its full transaction record |
+| `/equity` | RSU grants, vesting schedule, vested vs unvested, upcoming tranches |
+| `/transactions` | The source of truth. Add, edit, delete — everything else recalculates |
+
+## How the numbers are worked out
+
+**Transactions are the only stored truth.** Quantities, weighted-average cost,
+market value, profit and loss, and every RSU figure are derived by replaying the
+transaction list through `src/lib/engine.ts`. Nothing is cached in the store, so
+editing a three-year-old purchase corrects every figure that depends on it.
+
+Cost basis uses the **average-cost method**, and is carried in two currencies at
+once: the instrument's own trading currency, so the average purchase price stays
+meaningful to whoever placed the order, and SGD at the rate that applied on the
+transaction date, so totals are honest about when money was actually converted.
+
+| Transaction | Effect |
+|---|---|
+| Buy | Shares in; cost basis up by consideration plus fees |
+| Sell | Shares out; releases basis at the weighted-average price and books the realised gain |
+| Dividend | Income only. No change to share count or basis |
+| RSU vest | Shares in, at the fair market value on the vesting day |
+| Tax withholding | Shares surrendered to cover tax, disposed of at the same value |
+| Stock split | Multiplies quantity, divides average price, leaves total cost unchanged |
+| Fee / adjustment | A standalone cost attributed to the holding |
+
+### Vested and unvested RSUs
+
+Unvested shares have **no transaction** — they exist only on a grant's vesting
+schedule. That is what makes double-counting structurally impossible rather than
+a thing to be careful about: portfolio value is built from transactions, so
+unvested shares cannot reach it. They are reported separately, always labelled
+as not included.
+
+Vested shares are ordinary holdings the moment a vest is recorded, and the
+engine tracks how many shares currently held came from vesting, so "value of
+vested shares" reflects what is still held rather than everything that has
+ever vested.
+
+## Market data
+
+Live quotes, FX rates and daily closes come from a public endpoint with no API
+key. Three layers keep the dashboard honest rather than blank when it is
+unreachable: a short in-process cache, a last-known-good cache on disk
+(`.cache/`), and manual price entry via `PUT /api/prices`. Anything not live is
+flagged as stale in the interface instead of being passed off as current.
+
+The portfolio value series values each position at that day's close and that
+day's FX rate, carrying the last known close forward across days a given
+exchange was shut.
+
+## Data and storage
+
+Everything lives in `data/store.json`, written through a serialised
+read-modify-write queue. It is plain JSON — readable, diffable, and trivially
+backed up by copying the file, or with the **Export** / **Import** buttons in
+the sidebar. Importing first saves a copy of the current data to
+`data/backups/`.
+
+`data/` and the price cache in `.cache/` are git-ignored: keep your own
+portfolio out of version control and back it up separately.
+
+```
+src/lib/types.ts      domain model
+src/lib/engine.ts     transaction replay and all derived figures
+src/lib/series.ts     portfolio value over time
+src/lib/market.ts     quotes, FX and daily closes, with fallbacks
+src/lib/validate.ts   input validation and referential integrity
+src/lib/store.ts      file-backed persistence
+```
+
+Referential integrity is enforced on delete: an instrument with transaction
+history, or a grant with recorded vests, cannot be removed without dealing with
+what points at it first.
+
+## API
+
+| Method | Route | |
+|---|---|---|
+| GET | `/api/portfolio` | store, market data and the computed snapshot |
+| GET | `/api/series?range=1M…ALL` | portfolio value and cost basis over time |
+| GET | `/api/instrument-series?id=&range=` | one instrument's closes |
+| GET | `/api/quote?instrument=&date=` | closing price and FX rate on a past date |
+| GET | `/api/lookup?q=` · `/api/symbol?symbol=` | symbol search and metadata |
+| POST / PATCH / DELETE | `/api/transactions[/id]` | |
+| POST / PATCH / DELETE | `/api/grants[/id]`, `/api/instruments[/id]` | |
+| PUT | `/api/prices` | manual price override |
+| POST | `/api/reset` | restore the example portfolio |
+
+## Design
+
+A graphite dark theme. The palette is almost entirely neutral so that the two
+colours carrying financial meaning — gain and loss — are the only saturated
+things on screen, and a single accent carries interaction. Every colour was
+checked for contrast against the two surfaces it sits on; the chart series
+palette is a validated categorical set that clears colour-vision-deficiency
+separation on this background.
+
+Charts are hand-built SVG rather than a charting library, so the marks follow
+one spec: 2px lines, a 10% area wash clipped to the plot, hairline solid
+gridlines, 8px markers with a 2px surface ring, and one direct label at the line
+end instead of a value on every point. Each has a crosshair and tooltip,
+responds to arrow keys, and — for the portfolio chart — a table view, so no
+value is reachable only by hovering.
+
+Type is the system sans (SF Pro on macOS), with tabular figures reserved for
+columns that must line up and proportional figures for the large standalone
+numbers.
+
+## Known limits
+
+- Sell transactions release basis at the position's weighted average rather
+  than by identified tax lot. For Singapore tax purposes this is fine; it is
+  not a substitute for lot-level reporting if you need it.
+- There is no concept of which brokerage holds what. If that matters to you —
+  say, for transfer-in-kind planning — it would need to be re-added as a
+  per-transaction tag; it was deliberately left out to keep entry fast.
+- The performance series charts value and cost basis. It is not a
+  money-weighted or time-weighted return, so the header states market movement
+  and contributions separately rather than implying a single return figure.
+- Unvested RSU value is the current share price times unvested shares. It is
+  a reference figure, not a forecast.

@@ -1,0 +1,12 @@
+node_modules
+.next
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+.cache
+
+# Your real portfolio data. Never tracked — this is personal financial
+# information, not application code. Back it up by copying this folder
+# (Time Machine, iCloud, a manual copy) rather than via git.
+/data/
+

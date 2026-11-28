@@ -1,0 +1,68 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import type { Store } from "./types";
+import seed from "./seed-store.json";
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const STORE_PATH = path.join(DATA_DIR, "store.json");
+
+/** Serialises writes so two concurrent mutations can't clobber each other. */
+let queue: Promise<unknown> = Promise.resolve();
+
+async function ensureStore(): Promise<Store> {
+  try {
+    const raw = await fs.readFile(STORE_PATH, "utf8");
+    return JSON.parse(raw) as Store;
+  } catch {
+    const initial = seed as unknown as Store;
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(STORE_PATH, JSON.stringify(initial, null, 2));
+    return initial;
+  }
+}
+
+export async function readStore(): Promise<Store> {
+  return ensureStore();
+}
+
+export async function writeStore(store: Store): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(STORE_PATH, JSON.stringify(store, null, 2));
+}
+
+/** Read-modify-write under the shared queue. */
+export function mutateStore<T>(fn: (store: Store) => T | Promise<T>): Promise<T> {
+  const next = queue.then(async () => {
+    const store = await ensureStore();
+    const result = await fn(store);
+    await writeStore(store);
+    return result;
+  });
+  queue = next.catch(() => undefined);
+  return next;
+}
+
+/**
+ * Swaps in a whole new store (an import). The current data is copied to
+ * data/backups/ first, so an import of the wrong file is never a loss.
+ */
+export function replaceStore(next: Store): Promise<{ savedCopy: string }> {
+  return mutateStore(async (store) => {
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const savedCopy = path.join("data", "backups", `before-import-${stamp}.json`);
+    await fs.mkdir(path.join(DATA_DIR, "backups"), { recursive: true });
+    await fs.writeFile(path.join(process.cwd(), savedCopy), JSON.stringify(store, null, 2));
+    Object.assign(store, next);
+    return { savedCopy };
+  });
+}
+
+export async function resetStore(): Promise<Store> {
+  const initial = JSON.parse(JSON.stringify(seed)) as Store;
+  await writeStore(initial);
+  return initial;
+}
+
+export function newId(prefix: string): string {
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+}
