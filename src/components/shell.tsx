@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BackupControls } from "./backup-controls";
 import { usePortfolio } from "./data-context";
 import { Celebration, WELCOME_MESSAGES } from "./celebration";
+import { DEMO_UI, useUserName } from "./use-name";
 import { EditNameDialog, WelcomeScreen } from "./welcome";
 import { useTransactionDialog } from "./transactions/transaction-dialog";
 import {
@@ -137,7 +138,7 @@ const COLLAPSE_KEY = "acorn:sidebar-collapsed";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { store, loading } = usePortfolio();
-  const name = store?.profile?.name ?? null;
+  const { name, ready: nameReady } = useUserName();
   const [editingName, setEditingName] = useState(false);
   // Set right after a new user enters their name on the welcome page. Lives
   // here (not in the welcome screen), because the welcome screen disappears
@@ -203,7 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   // First visit: ask for a name before showing the dashboard.
-  if (!loading && store && !name) {
+  if (nameReady && !name) {
     return (
       <Suspense>
         <WelcomeScreen acorn={<PixelAcorn />} />
@@ -316,7 +317,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className={`sidebar-gap sidebar-footer flex flex-col ${hideWhenSlim}`}>
-          <BackupControls />
+          {!DEMO_UI && <BackupControls />}
           <MarketStatus />
         </div>
         <EditNameDialog open={editingName} onClose={() => setEditingName(false)} current={name ?? ""} />
@@ -335,6 +336,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </header>
 
+        {DEMO_UI && (
+          <p className="border-b border-line bg-accent/10 px-4 py-2 text-center text-[12.5px] text-ink-2">
+            <span className="font-semibold text-ink">Demo</span> · sample data, changes reset every hour
+          </p>
+        )}
         {/* Keyed by route so each page plays its entrance when you arrive. */}
         <div key={pathname} className="page-enter mx-auto max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8 lg:px-9 lg:py-9">
           {children}

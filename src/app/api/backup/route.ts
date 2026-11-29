@@ -1,3 +1,4 @@
+import { DEMO } from "@/lib/demo";
 import { NextResponse } from "next/server";
 import { parseBackup, toBackup } from "@/lib/backup";
 import { fail, ok } from "@/lib/respond";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** Export: downloads everything as one JSON file. */
 export async function GET() {
+  if (DEMO) return Response.json({ error: "Not available in the demo" }, { status: 403 });
   try {
     const store = await readStore();
     const today = new Date().toISOString().slice(0, 10);
@@ -25,6 +27,7 @@ export async function GET() {
 
 /** Import: validates the file, saves a copy of the current data, then replaces it. */
 export async function POST(request: Request) {
+  if (DEMO) return Response.json({ error: "Not available in the demo" }, { status: 403 });
   try {
     const body = await request.json().catch(() => {
       throw new ValidationError("That file isn't valid JSON");

@@ -1,22 +1,37 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { baseDir, DEMO, DEMO_RESET_MS } from "./demo";
 import type { Store } from "./types";
 import seed from "./seed-store.json";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = path.join(baseDir(), "data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
+/** Demo mode: when the sample portfolio was last loaded. */
+const SEEDED_AT = path.join(DATA_DIR, "seeded-at");
 
 /** Serialises writes so two concurrent mutations can't clobber each other. */
 let queue: Promise<unknown> = Promise.resolve();
 
+/** The sample portfolio. */
+function fresh(): Store {
+  const initial = JSON.parse(JSON.stringify(seed)) as Store;
+  return initial;
+}
+
 async function ensureStore(): Promise<Store> {
   try {
+    // Demo mode: back to the sample portfolio once the data is an hour old.
+    if (DEMO) {
+      const { mtimeMs } = await fs.stat(SEEDED_AT);
+      if (Date.now() - mtimeMs > DEMO_RESET_MS) throw new Error("demo reset");
+    }
     const raw = await fs.readFile(STORE_PATH, "utf8");
     return JSON.parse(raw) as Store;
   } catch {
-    const initial = seed as unknown as Store;
+    const initial = fresh();
     await fs.mkdir(DATA_DIR, { recursive: true });
     await fs.writeFile(STORE_PATH, JSON.stringify(initial, null, 2));
+    if (DEMO) await fs.writeFile(SEEDED_AT, new Date().toISOString());
     return initial;
   }
 }
@@ -51,7 +66,7 @@ export function replaceStore(next: Store): Promise<{ savedCopy: string }> {
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const savedCopy = path.join("data", "backups", `before-import-${stamp}.json`);
     await fs.mkdir(path.join(DATA_DIR, "backups"), { recursive: true });
-    await fs.writeFile(path.join(process.cwd(), savedCopy), JSON.stringify(store, null, 2));
+    await fs.writeFile(path.join(baseDir(), savedCopy), JSON.stringify(store, null, 2));
     // Keep the current name if the backup doesn't carry one.
     Object.assign(store, next, next.profile ? {} : store.profile ? { profile: store.profile } : {});
     return { savedCopy };

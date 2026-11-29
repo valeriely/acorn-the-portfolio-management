@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePortfolio } from "@/components/data-context";
+import { useUserName } from "@/components/use-name";
 import { PerformancePanel } from "@/components/overview/performance-panel";
 import { PortfolioCards } from "@/components/overview/portfolio-cards";
 import { StatCards } from "@/components/overview/stat-cards";
@@ -17,7 +18,7 @@ function greeting(hour: number) {
 
 export function OverviewPage() {
   const { error, store } = usePortfolio();
-  const name = store?.profile?.name ?? null;
+  const { name } = useUserName();
   const { openNew } = useTransactionDialog();
   // Worked out in the browser, so it follows your clock, not the server's.
   const [hello, setHello] = useState("Hello");

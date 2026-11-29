@@ -1,3 +1,4 @@
+import { baseDir } from "./demo";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Currency, Instrument, MarketData, Quote, Store } from "./types";
@@ -11,7 +12,7 @@ import type { Currency, Instrument, MarketData, Quote, Store } from "./types";
    manual override) is flagged `stale` so the UI can say so instead of pretending.
 --------------------------------------------------------------------------- */
 
-const CACHE_DIR = path.join(process.cwd(), ".cache");
+const CACHE_DIR = path.join(baseDir(), ".cache");
 const QUOTE_CACHE = path.join(CACHE_DIR, "quotes.json");
 const HISTORY_CACHE = path.join(CACHE_DIR, "history.json");
 const DIVIDEND_CACHE = path.join(CACHE_DIR, "dividends.json");

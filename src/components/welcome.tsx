@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useAction } from "./data-context";
+import { DEMO_UI, saveDemoName } from "./use-name";
 import { useToast } from "./ui/toast";
 import { Modal } from "./ui/modal";
 
@@ -33,6 +34,13 @@ function NameForm({
     if (!trimmed) return;
     if (preview) {
       toast.success(`Preview: would greet "${trimmed}". Nothing saved.`);
+      if (hero) window.dispatchEvent(new CustomEvent("acorn:welcomed", { detail: trimmed }));
+      return;
+    }
+    // Demo: the name stays in this visitor's browser, not the shared data.
+    if (DEMO_UI) {
+      saveDemoName(trimmed);
+      onDone?.();
       if (hero) window.dispatchEvent(new CustomEvent("acorn:welcomed", { detail: trimmed }));
       return;
     }
