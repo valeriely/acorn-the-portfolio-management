@@ -31,7 +31,7 @@ export function OverviewPage() {
             {hello}
             {name ? `, ${name}` : ""}
           </h1>
-          <p className="mt-1 text-[13px] text-ink-3">Here&rsquo;s how your portfolio is doing today.</p>
+          <p className="description mt-1">Here&rsquo;s how your portfolio is doing today.</p>
         </div>
         <button type="button" className="btn btn-primary h-9 px-4" onClick={() => openNew()}>
           <Plus />

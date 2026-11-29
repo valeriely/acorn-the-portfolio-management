@@ -1,5 +1,6 @@
 "use client";
 
+import { Celebration, GRANT_MESSAGES } from "@/components/celebration";
 import { InstrumentPicker } from "@/components/ui/instrument-picker";
 import { useEffect, useMemo, useState } from "react";
 import { useAction, usePortfolio } from "@/components/data-context";
@@ -67,6 +68,8 @@ export function GrantDialog({
   const { run, pending } = useAction();
 
   const [mode, setMode] = useState<Mode>("detailed");
+  // Set after a NEW grant is saved: the summary line to celebrate.
+  const [celebrate, setCelebrate] = useState<string | null>(null);
   const [form, setForm] = useState({
     label: "",
     instrumentId: "",
@@ -255,9 +258,13 @@ export function GrantDialog({
 
           return grant;
         },
-        { success: `${formatShares(granted)} vested shares added` },
+        // A new grant gets the full-screen celebration instead of a toast.
+        {},
       );
-      if (done) onClose();
+      if (done) {
+        onClose();
+        setCelebrate(`Added ${form.label.trim() || "a grant"} · ${formatShares(granted)} shares`);
+      }
       return;
     }
 
@@ -274,14 +281,19 @@ export function GrantDialog({
     };
     const done = await run(
       (send) => (editing ? send(`/api/grants/${editing.id}`, "PATCH", payload) : send("/api/grants", "POST", payload)),
-      { success: editing ? "Grant updated" : "Grant added" },
+      { success: editing ? "Grant updated" : undefined },
     );
-    if (done) onClose();
+    if (done) {
+      onClose();
+      if (!editing) setCelebrate(`Added ${payload.label} · ${formatShares(granted)} shares`);
+    }
   };
 
   const bulk = mode === "bulk";
 
   return (
+    <>
+    {celebrate && <Celebration summary={celebrate} messages={GRANT_MESSAGES} onClose={() => setCelebrate(null)} />}
     <Modal
       open={open}
       onClose={onClose}
@@ -597,5 +609,6 @@ export function GrantDialog({
         />
       </Field>
     </Modal>
+    </>
   );
 }

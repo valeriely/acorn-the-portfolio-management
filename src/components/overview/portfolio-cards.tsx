@@ -141,7 +141,7 @@ export function PortfolioCards() {
     <section aria-label="Your portfolio">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink">Your portfolio</h2>
-        <p className="text-[12px] text-ink-3">Tap a card for details</p>
+        <p className="description">Tap a card for details</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

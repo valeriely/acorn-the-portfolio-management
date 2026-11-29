@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     const store = await readStore();
     const market = await getMarketData(store);
     const holdings = buildHoldings(store, market);
-    return ok(buildAnalysis(holdings, store.transactions, benchmark));
+    return ok(buildAnalysis(holdings, store.transactions, benchmark, store.customFunds));
   } catch (error) {
     return fail(error);
   }

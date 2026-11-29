@@ -96,6 +96,21 @@ export function parseBackup(input: unknown): Store {
     }
   }
 
+  // Custom fund types travel with a backup.
+  if (raw.customFunds && typeof raw.customFunds === "object") {
+    const funds: NonNullable<Store["customFunds"]> = {};
+    for (const [k, v] of Object.entries(raw.customFunds as Record<string, Record<string, unknown>>)) {
+      if (/^custom:.{1,40}$/.test(k) && typeof v?.label === "string") {
+        funds[k] = {
+          label: v.label.slice(0, 40),
+          ...(typeof v.region === "string" && v.region ? { region: v.region.slice(0, 40) } : {}),
+          ...(typeof v.sector === "string" && v.sector ? { sector: v.sector.slice(0, 40) } : {}),
+        };
+      }
+    }
+    store.customFunds = funds;
+  }
+
   // The name travels with a backup; a bad one is dropped rather than
   // failing the whole import.
   if (raw.profile) {

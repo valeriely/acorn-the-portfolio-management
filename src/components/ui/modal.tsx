@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Close } from "./icons";
 
 /*
@@ -81,7 +82,9 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
+  // Rendered at the top of the page, so no transformed ancestor (an entrance
+  // animation, a hovered card) can trap it inside its own box.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-6 sm:p-10">
       <div
         className="fade-in fixed inset-0 bg-black/55 backdrop-blur-[2px]"
@@ -114,7 +117,8 @@ export function Modal({
           </footer>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

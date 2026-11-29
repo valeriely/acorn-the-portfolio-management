@@ -33,10 +33,15 @@ function NameForm({
     if (!trimmed) return;
     if (preview) {
       toast.success(`Preview: would greet "${trimmed}". Nothing saved.`);
+      if (hero) window.dispatchEvent(new CustomEvent("acorn:welcomed", { detail: trimmed }));
       return;
     }
     const done = await run((send) => send("/api/profile", "PUT", { name: trimmed }));
-    if (done) onDone?.();
+    if (done) {
+      onDone?.();
+      // First visit only (the big welcome form): the app shell celebrates.
+      if (hero) window.dispatchEvent(new CustomEvent("acorn:welcomed", { detail: trimmed }));
+    }
   };
 
   if (hero) {

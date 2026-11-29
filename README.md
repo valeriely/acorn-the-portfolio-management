@@ -28,7 +28,7 @@ On first run the sample portfolio is copied from `src/lib/seed-store.json` into
 
 All figures below come from the built-in sample portfolio.
 
-**First visit.** Acorn asks what to call you, then opens the dashboard.
+**First visit.** Acorn asks what to call you, then welcomes you by name.
 
 ![Landing page: "Watch your acorns grow." with the name card](docs/screenshots/landing.png)
 
@@ -36,14 +36,16 @@ All figures below come from the built-in sample portfolio.
 
 ![Overview](docs/screenshots/overview.png)
 
+**Insights**, in two modes. *Squirrel mode* is six plain-English cards (hover one for what it means); *Owl mode* is the deep dive.
+
 | | |
 |---|---|
-| ![Holdings](docs/screenshots/holdings.png) | ![A single holding with its transaction history](docs/screenshots/holding-detail.png) |
-| **Holdings**: every position in detail | **One holding**: price history and every order |
-| ![Analysis](docs/screenshots/analysis.png) | ![Transactions](docs/screenshots/transactions.png) |
-| **Analysis**: concentration, exposure and benchmark tilt | **Transactions**: add, edit and delete |
-| ![Employer equity](docs/screenshots/equity.png) | ![Dividends](docs/screenshots/dividends.png) |
-| **Employer equity**: RSU grants and vesting | **Dividends**: projected and recorded income |
+| ![Insights, Squirrel mode](docs/screenshots/analysis.png) | ![Insights, Owl mode](docs/screenshots/analysis-owl.png) |
+| **Squirrel mode**: a quick look | **Owl mode**: where your money sits, concentration and benchmark tilt |
+| ![Employer equity](docs/screenshots/equity.png) | ![Transactions](docs/screenshots/transactions.png) |
+| **Employer equity**: grants, vesting calendar and what you've sold | **Transactions**: add, edit and delete |
+| ![Holdings](docs/screenshots/holdings.png) | ![Dividends](docs/screenshots/dividends.png) |
+| **Holdings**: every position in detail | **Dividends**: projected and recorded income |
 
 ---
 
@@ -51,12 +53,12 @@ All figures below come from the built-in sample portfolio.
 
 | Route | What it answers |
 |---|---|
-| first visit | A welcome page asks for your name; it's saved locally and used in greetings. Click your name in the sidebar to change it |
+| first visit | A welcome page asks for your name, saved locally and used in greetings, then a short celebration. Click your name in the sidebar to change it |
 | `/` | What is it worth, what did I put in, how much has it grown, and what happened today |
 | `/holdings` | Every position in detail |
 | `/holdings/[id]` | One position: price history with your own entries marked, and its full transaction record |
-| `/analysis` | How concentrated the portfolio is; exposure by region, sector and currency; tilt against the All-World or S&P 500; dividend income by year |
-| `/equity` | RSU grants, vesting schedule, vested vs unvested, upcoming tranches |
+| `/analysis` | **Insights.** Squirrel mode: six plain-English cards (geography, currency, vs the index, concentration, value at risk, dividends). Owl mode: a sector × region map with an optional look inside funds, concentration against a 20% limit, exposure and benchmark tilt, dividends by year, and Classifications (with your own sectors, regions and fund types). `?view=squirrel` / `?view=owl` opens either |
+| `/equity` | Where every granted share is (held, sold, not vested yet), grant cards with progress rings, a 12-month vesting calendar, and a detail drawer per grant with its schedule, sales and activity |
 | `/transactions` | The source of truth. Add, edit, delete — everything else recalculates |
 | `/dividends` | Projected yearly income from Singapore holdings, plus every dividend recorded |
 

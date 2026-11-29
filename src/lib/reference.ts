@@ -1,6 +1,11 @@
 /* ---------------------------------------------------------------------------
    Reference data for portfolio analysis.
 
+   SOURCE OF THE FUND & BENCHMARK WEIGHTS: approximate sector and region
+   weights from the index providers' published factsheets (S&P Dow Jones
+   Indices, FTSE Russell, MSCI, Nasdaq, SGX/STI), rounded, as of 2025. Update
+   the numbers below and ASOF when refreshing them.
+
    Sectors use the 11 GICS sectors. Regions are coarse on purpose — enough to
    see where your money sits, without pretending to more precision than the
    data has.
@@ -235,3 +240,34 @@ export const KNOWN_FUNDS: Record<string, keyof typeof FUNDS> = {
   ES3: "sti",
   G3B: "sti",
 };
+
+/** A best guess at an ETF's fund type from its name, for the user to confirm. */
+export function guessFund(name: string, ticker: string): keyof typeof FUNDS | null {
+  const n = `${name} ${ticker}`.toLowerCase();
+  if (/s&p ?500|sp ?500|\bspx\b|core s&p/.test(n)) return "sp500";
+  if (/nasdaq|qqq|ndx/.test(n)) return "nasdaq100";
+  if (/all[- ]?world|acwi|ftse all|total world/.test(n)) return "allworld";
+  if (/emerging|\bem\b|eimi/.test(n)) return "emerging";
+  if (/developed|msci world|\bworld\b/.test(n)) return "developed";
+  if (/value/.test(n)) return "usvalue";
+  if (/straits|\bsti\b|singapore/.test(n)) return "sti";
+  return null;
+}
+
+/** A fund profile by key: built-in, or one the user defined (custom:…). A
+    custom fund counts entirely in its chosen region and sector. */
+export function fundProfile(
+  key: string | undefined,
+  custom: Record<string, { label: string; region?: string; sector?: string }> = {},
+): Breakdown | undefined {
+  if (!key) return undefined;
+  if (key in FUNDS) return FUNDS[key];
+  const c = custom[key];
+  if (!c) return undefined;
+  return {
+    label: c.label,
+    description: "Your own fund type",
+    sectors: { [c.sector || "Unclassified"]: 100 } as Breakdown["sectors"],
+    regions: { [c.region || "Unclassified"]: 100 } as Breakdown["regions"],
+  };
+}

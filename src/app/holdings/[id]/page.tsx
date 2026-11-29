@@ -251,7 +251,7 @@ export default function HoldingDetailPage() {
           <header className="flex items-start justify-between gap-5 px-5 pt-5">
             <div>
               <h2 className="text-[13px] font-medium text-ink">Price and your entries</h2>
-              <p className="mt-1 text-[12px] text-ink-3">
+              <p className="description mt-1">
                 Closing price in {currency}. Markers show the days you bought, sold or vested.
               </p>
             </div>

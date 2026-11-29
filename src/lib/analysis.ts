@@ -1,4 +1,4 @@
-import { ASOF, BENCHMARKS, FUNDS, REGIONS, SECTORS } from "./reference";
+import { ASOF, BENCHMARKS, fundProfile, REGIONS, SECTORS } from "./reference";
 import type { Holding, Transaction } from "./types";
 
 /* ---------------------------------------------------------------------------
@@ -80,6 +80,7 @@ export function buildAnalysis(
   holdings: Holding[],
   transactions: Transaction[],
   benchmarkKey: "sp500" | "allworld" = "allworld",
+  customFunds: Record<string, { label: string; region?: string; sector?: string }> = {},
 ): Analysis {
   const live = holdings.filter((h) => h.marketValueSGD > 0);
   const total = live.reduce((s, h) => s + h.marketValueSGD, 0);
@@ -95,7 +96,7 @@ export function buildAnalysis(
     add(currencies, i.currency, i.ticker, value);
 
     if (i.kind === "etf") {
-      const fund = i.fund ? FUNDS[i.fund] : undefined;
+      const fund = fundProfile(i.fund, customFunds);
       if (!fund) {
         add(regions, UNCLASSIFIED, i.ticker, value);
         add(sectors, UNCLASSIFIED, i.ticker, value);

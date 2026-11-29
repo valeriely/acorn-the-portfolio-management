@@ -28,6 +28,26 @@
 
   --color-accent: #57c0d0; /* Tidal · Cyan Glow */
   --color-accent-dim: #2b8a9a; /* Tidal · Lagoon Teal */
+  /* Charts and status. caution is ONLY for "over the limit" warnings. */
+  --color-chart-bar: #2b8a9a; /* Tidal · Lagoon Teal: normal bars */
+  --color-chart-bar-active: #57c0d0; /* Tidal · Cyan Glow: hovered/selected bar */
+  --color-chart-track: rgba(255, 255, 255, 0.06);
+  --color-caution: #e0a04b;
+  --color-caution-bg: rgba(224, 160, 75, 0.14);
+  /* Employer equity: where granted shares are. */
+  --color-equity-held: #2fa3b4;
+  --color-equity-sold: #9c9a6a;
+  --color-equity-sold-bg: rgba(156, 154, 106, 0.16);
+  --color-equity-sold-text: #c9c79a;
+  --color-equity-unvested: rgba(255, 255, 255, 0.1);
+  --color-equity-track: rgba(255, 255, 255, 0.08);
+  --color-upcoming: #57c0d0;
+  --color-upcoming-bg: rgba(87, 192, 208, 0.08);
+  --color-upcoming-border: rgba(87, 192, 208, 0.3);
+  /* Tidal tones for meaning beyond the accent: warm for "more than / watch
+     this", cool for "less than". */
+  --color-tidal-warm: #9c9a6a; /* Tidal · Khaki Mist */
+  --color-tidal-cool: #2b8a9a; /* Tidal · Lagoon Teal */
   --color-pos: #35c07a;
   --color-neg: #f0565b;
 
@@ -141,6 +161,14 @@
     background: var(--color-panel);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-panel);
+  }
+
+  /* Description text under page and section titles — one baseline for the
+     whole app (matches the Insights subtitle). */
+  .description {
+    font-size: 15px;
+    line-height: 1.55;
+    color: #c9c9cf;
   }
 
   /* Section label: the small uppercase key above every figure and panel. */
@@ -433,8 +461,10 @@
   }
 
   /* Page entrance: each top-level section rises in, a beat after the last. */
+  /* "backwards", not "both": once finished the animation leaves no transform
+     behind (a transform would trap fixed-position dialogs inside). */
   .page-enter > * > * {
-    animation: rise-in 320ms var(--ease-out) both;
+    animation: rise-in 320ms var(--ease-out) backwards;
   }
   .page-enter > * > *:nth-child(2) { animation-delay: 40ms; }
   .page-enter > * > *:nth-child(3) { animation-delay: 80ms; }
@@ -635,9 +665,7 @@
      light card asking for the user's name. */
 
   .welcome {
-    /* Inter if installed, otherwise the system UI font. No build-time
-       download, so the app builds offline. */
-    font-family: "Inter", var(--font-sans);
+    font-family: var(--font-sans);
     position: relative;
     min-height: 100vh;
     min-height: 100dvh;
@@ -827,13 +855,215 @@
     }
   }
 
+  /* Insights cards (Analysis · Squirrel Mode): lift slightly, a soft
+     spotlight follows the cursor, and a plain explanation slides up. */
+  .insight-card {
+    transition:
+      transform var(--dur-med) var(--ease-out),
+      border-color var(--dur-med) var(--ease-out);
+  }
+  .insight-card:hover,
+  .insight-card:focus-visible {
+    transform: translateY(-3px);
+    border-color: var(--color-line-strong);
+  }
+  .insight-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    /* Above the explanation panel, so the light falls on it too. */
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 250ms var(--ease-out);
+    background: radial-gradient(
+      240px circle at var(--spot-x, 50%) var(--spot-y, 30%),
+      rgba(255, 255, 255, 0.08),
+      transparent 60%
+    );
+  }
+  .insight-card:hover::after,
+  .insight-card:focus-visible::after {
+    opacity: 1;
+  }
+  .insight-card__explain {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0 0;
+    padding: 18px 20px 52px;
+    background: var(--color-panel);
+    box-shadow: 0 -18px 24px -6px var(--color-panel);
+    border-top: 1px solid color-mix(in srgb, var(--section) 40%, transparent);
+    transform: translateY(100%);
+    opacity: 0;
+    transition:
+      transform 320ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+    pointer-events: none;
+  }
+  .insight-card:hover .insight-card__explain,
+  .insight-card:focus-within .insight-card__explain {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* Insights view switch (Squirrel / Owl). */
+  .mode-switch {
+    display: flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: #0f0f11;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .mode-switch__option {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 14px;
+    color: #9b9ba3;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .mode-switch__option:hover {
+    color: #f2f2f3;
+  }
+  .mode-switch__option:focus-visible {
+    outline: 2px solid #5b8def;
+    outline-offset: 2px;
+    animation: none;
+  }
+  .mode-switch__persona {
+    font-weight: 600;
+  }
+  .mode-switch__description {
+    font-weight: 400;
+  }
+  .mode-switch__option[aria-checked="true"] {
+    background: #f2f2f3;
+    color: #0a0a0b;
+  }
+  .mode-switch__option[aria-checked="true"] .mode-switch__description {
+    color: #3a3a40;
+  }
+  .mode-switch__short {
+    display: none;
+  }
+  @media (max-width: 639px) {
+    .mode-switch__long,
+    .mode-switch__description {
+      display: none;
+    }
+    .mode-switch__short {
+      display: inline;
+    }
+  }
+
+  /* Cross-fade when switching Insights views. */
+  .mode-fade {
+    animation: fade-in 150ms ease both;
+  }
+
+  /* Concentration card bars. */
+  .conc-row {
+    border-radius: 8px;
+    transition: background-color 150ms ease;
+  }
+  .conc-row:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .conc-track {
+    position: relative;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--color-chart-track);
+  }
+  .conc-fill {
+    height: 100%;
+    min-width: 2px;
+    border-radius: 999px;
+    background: var(--color-chart-bar);
+    transition: background 150ms ease;
+  }
+  .conc-row:hover .conc-fill {
+    background: var(--color-chart-bar-active);
+  }
+  .conc-fill--etf {
+    background: repeating-linear-gradient(135deg, #2b8a9a 0 4px, rgba(43, 138, 154, 0.4) 4px 7px);
+  }
+  .conc-row:hover .conc-fill--etf {
+    background: repeating-linear-gradient(135deg, #57c0d0 0 4px, rgba(87, 192, 208, 0.4) 4px 7px);
+  }
+  .conc-fill--caution,
+  .conc-row:hover .conc-fill--caution {
+    background: var(--color-caution);
+  }
+  .conc-row:hover .conc-fill--caution {
+    background: #f0b866;
+  }
+  /* The limit line, at the same place on every track. */
+  .conc-limit {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    border-left: 1px dashed rgba(255, 255, 255, 0.28);
+    pointer-events: none;
+  }
+
+  /* Side drawer (grant detail). */
+  .drawer-in {
+    animation: drawer-in 240ms var(--ease-out) both;
+  }
+  @keyframes drawer-in {
+    from { transform: translateX(24px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+
+  /* Full-screen celebration after a purchase. */
+  .cel-pop {
+    animation: cel-pop 420ms cubic-bezier(0.34, 1.5, 0.64, 1) both;
+  }
+  @keyframes cel-pop {
+    from { opacity: 0; transform: scale(0.85) translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  .cel-bounce {
+    animation: cel-bounce 900ms cubic-bezier(0.34, 1.6, 0.64, 1) 2;
+  }
+  @keyframes cel-bounce {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    30% { transform: translateY(-12px) rotate(-8deg); }
+    60% { transform: translateY(0) rotate(6deg); }
+  }
+  .cel-confetti {
+    position: absolute;
+    top: -12px;
+    width: 7px;
+    height: 11px;
+    border-radius: 2px;
+    animation: cel-fall 2.2s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+  }
+  @keyframes cel-fall {
+    from { transform: translate(0, 0) rotate(0); opacity: 1; }
+    to { transform: translate(var(--dx), 110vh) rotate(var(--rot)); opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cel-confetti {
+      display: none;
+    }
+  }
+
   /* Anyone who has asked their device for less motion gets none of it:
      colours still change, nothing moves. */
   @media (prefers-reduced-motion: reduce) {
-    .fade-in, .rise-in, .scale-in, .page-enter > * > *, :focus-visible {
+    .fade-in, .rise-in, .scale-in, .page-enter > * > *, :focus-visible, .mode-fade, .drawer-in, .cel-pop, .cel-bounce {
       animation: none !important;
     }
-    .btn, .btn svg, .segmented button, .row-hover a, .mesh-card__fill {
+    .btn, .btn svg, .segmented button, .row-hover a, .mesh-card__fill, .insight-card, .insight-card__explain {
       transform: none !important;
     }
   }

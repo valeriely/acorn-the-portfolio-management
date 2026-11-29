@@ -38,6 +38,8 @@ export interface Instrument {
   region?: string;
   /** ETFs: which fund profile to look through (a key of FUNDS). */
   fund?: string;
+  /** Where each tag came from: filled automatically, or set by the user. */
+  classifiedBy?: Partial<Record<"sector" | "region" | "fund", "auto" | "user">>;
 }
 
 export interface Transaction {
@@ -93,6 +95,14 @@ export interface PriceOverride {
   updatedAt: string;
 }
 
+export interface CustomFund {
+  label: string;
+  /** Where it mainly invests. */
+  region?: string;
+  /** What it mainly invests in; empty for a mix. */
+  sector?: string;
+}
+
 export interface Profile {
   /** The name used in greetings. */
   name: string;
@@ -107,6 +117,8 @@ export interface Store {
   priceOverrides: PriceOverride[];
   /** Who uses this copy of Acorn. Asked for on first visit. */
   profile?: Profile;
+  /** Fund types the user defined themselves, keyed "custom:<name>". */
+  customFunds?: Record<string, CustomFund>;
 }
 
 /* ------------------------------- market data ------------------------------ */

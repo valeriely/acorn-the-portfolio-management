@@ -1,5 +1,6 @@
 "use client";
 
+import { Celebration } from "@/components/celebration";
 import { InstrumentPicker } from "@/components/ui/instrument-picker";
 import {
   createContext,
@@ -14,7 +15,7 @@ import { useAction, usePortfolio } from "@/components/data-context";
 import { InstrumentDialog } from "@/components/holdings/instrument-dialog";
 import { Field, FormDivider, FormGrid, FormSection } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
-import { money, TX_LABELS } from "@/lib/format";
+import { money, shares as formatShares, TX_LABELS } from "@/lib/format";
 import type { Currency, Transaction, TxType } from "@/lib/types";
 
 /* ---------------------------------------------------------------------------
@@ -149,6 +150,8 @@ export function TransactionDialogProvider({ children }: { children: ReactNode })
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [seed, setSeed] = useState<Partial<FormState>>({});
+  // Set after a new purchase is saved: the summary line to celebrate.
+  const [celebrate, setCelebrate] = useState<string | null>(null);
 
   const api = useMemo<DialogApi>(
     () => ({
@@ -169,7 +172,14 @@ export function TransactionDialogProvider({ children }: { children: ReactNode })
   return (
     <DialogContext.Provider value={api}>
       {children}
-      <TransactionDialog open={open} onClose={() => setOpen(false)} editing={editing} seed={seed} />
+      <TransactionDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        editing={editing}
+        seed={seed}
+        onBought={setCelebrate}
+      />
+      {celebrate && <Celebration summary={celebrate} onClose={() => setCelebrate(null)} />}
     </DialogContext.Provider>
   );
 }
@@ -187,11 +197,14 @@ function TransactionDialog({
   onClose,
   editing,
   seed,
+  onBought,
 }: {
   open: boolean;
   onClose: () => void;
   editing: Transaction | null;
   seed: Partial<FormState>;
+  /** Called after a NEW purchase (Buy) is saved, with a one-line summary. */
+  onBought?: (summary: string) => void;
 }) {
   const { store, market } = usePortfolio();
   const { run, pending } = useAction();
@@ -400,9 +413,17 @@ function TransactionDialog({
         editing
           ? send(`/api/transactions/${editing.id}`, "PATCH", payload)
           : send("/api/transactions", "POST", payload),
-      { success: editing ? "Transaction updated" : `${TX_LABELS[form.type]} recorded` },
+      // A new purchase gets the full-screen celebration instead of a toast.
+      { success: editing ? "Transaction updated" : form.type === "BUY" ? undefined : `${TX_LABELS[form.type]} recorded` },
     );
-    if (done) onClose();
+    if (done) {
+      onClose();
+      if (!editing && form.type === "BUY" && onBought) {
+        const ticker = instruments.find((i) => i.id === form.instrumentId)?.ticker ?? "";
+        const totalSGD = (quantity * unitPrice + fee) * (form.currency === "SGD" ? 1 : fx);
+        onBought(`Bought ${formatShares(quantity)} ${ticker} \u00b7 S$ ${money(totalSGD, "SGD", { decimals: 0 })}`);
+      }
+    }
   };
 
   return (

@@ -37,6 +37,9 @@ function date(value: unknown, field: string): string {
   const raw = str(value, field, { max: 32 });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) fail(`${field} must be a date in YYYY-MM-DD form`);
   if (Number.isNaN(new Date(`${raw}T00:00:00Z`).getTime())) fail(`${field} is not a real date`);
+  // Catches typos like "0002-06-10" (year 2).
+  const year = Number(raw.slice(0, 4));
+  if (year < 1970 || year > 2100) fail(`${field} has an unlikely year (${year}). Check the date`);
   return raw;
 }
 
@@ -119,11 +122,28 @@ export function parseInstrument(input: unknown, store: Store, existing?: Instrum
 }
 
 /** Optional analysis tags. Unknown values are dropped rather than rejected. */
-function classification(merged: Record<string, unknown>): Pick<Instrument, "sector" | "region" | "fund"> {
-  const out: Pick<Instrument, "sector" | "region" | "fund"> = {};
-  if (typeof merged.sector === "string" && (SECTORS as readonly string[]).includes(merged.sector)) out.sector = merged.sector;
-  if (typeof merged.region === "string" && (REGIONS as readonly string[]).includes(merged.region)) out.region = merged.region;
-  if (typeof merged.fund === "string" && merged.fund in FUNDS) out.fund = merged.fund;
+function classification(merged: Record<string, unknown>): Pick<Instrument, "sector" | "region" | "fund" | "classifiedBy"> {
+  const out: Pick<Instrument, "sector" | "region" | "fund" | "classifiedBy"> = {};
+  // Listed values, or the user's own (trimmed, up to 40 characters).
+  const own = (v: unknown) => {
+    if (typeof v !== "string") return "";
+    const t = v.trim().replace(/\s+/g, " ").slice(0, 40);
+    // All-lowercase entries get capitalised ("middle east" → "Middle East").
+    return t === t.toLowerCase() ? t.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : t;
+  };
+  const sector = own(merged.sector);
+  const region = own(merged.region);
+  if (sector) out.sector = (SECTORS as readonly string[]).find((x) => x.toLowerCase() === sector.toLowerCase()) ?? sector;
+  if (region) out.region = (REGIONS as readonly string[]).find((x) => x.toLowerCase() === region.toLowerCase()) ?? region;
+  if (typeof merged.fund === "string" && (merged.fund in FUNDS || /^custom:.{1,40}$/.test(merged.fund))) out.fund = merged.fund;
+  // Keep a source only for a tag that's actually set.
+  const by = (merged.classifiedBy ?? {}) as Record<string, unknown>;
+  const sources: NonNullable<Instrument["classifiedBy"]> = {};
+  for (const field of ["sector", "region", "fund"] as const) {
+    // "user" is kept even for a cleared value, so auto-fill respects it.
+    if (by[field] === "user" || (out[field] && by[field] === "auto")) sources[field] = by[field] as "auto" | "user";
+  }
+  if (Object.keys(sources).length) out.classifiedBy = sources;
   return out;
 }
 

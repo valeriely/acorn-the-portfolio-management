@@ -2,16 +2,26 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { VestingTimeline, type VestBar } from "@/components/charts/vesting-timeline";
-import { useAction, usePortfolio } from "@/components/data-context";
+import type { VestBar } from "@/components/charts/vesting-timeline";
+import {
+  AddGrantTile,
+  Drawer,
+  FullyVestedList,
+  GrantCard,
+  GrantDetail,
+  Overview,
+  VestingCalendar,
+  type CalendarBlock,
+  type GrantView,
+} from "@/components/equity/equity-views";import { useAction, usePortfolio } from "@/components/data-context";
 import { GrantDialog } from "@/components/equity/grant-dialog";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { useTransactionDialog } from "@/components/transactions/transaction-dialog";
-import { Check, ChevronDown, ChevronRight, Pencil, Plus, Trash, Warning } from "@/components/ui/icons";
+import { Plus } from "@/components/ui/icons";
 import { ConfirmDialog } from "@/components/ui/modal";
-import { Delta, EmptyState, PageHeader, PanelHeader, Segmented, Skeleton, StatRow, Tag, Ticker } from "@/components/ui/primitives";
+import { EmptyState, Segmented, Skeleton } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { money, relativeDays, shares as formatShares, shortDate } from "@/lib/format";
+import { price as formatPrice, relativeDays, shares as formatShares, shortDate } from "@/lib/format";
 import type { GrantSummary, Instrument, RsuGrant } from "@/lib/types";
 
 interface SaleBreakdown {
@@ -60,20 +70,8 @@ export default function EquityPage() {
   const [editing, setEditing] = useState<RsuGrant | null>(null);
   const [deleting, setDeleting] = useState<RsuGrant | null>(null);
   const [companyFilter, setCompanyFilter] = useState<string | null>(null);
-  const [upcomingPage, setUpcomingPage] = useState(0);
-  // Collapsed by default — with several grants, each with its own tranche-by-
-  // tranche table, showing all of them expanded turns the page into a very
-  // long scroll. The stats row and the overdue alert (if any) stay visible
-  // either way, so nothing actionable hides behind the collapse.
-  const [expandedGrants, setExpandedGrants] = useState<Set<string>>(new Set());
-
-  const toggleGrant = (id: string) =>
-    setExpandedGrants((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  // Which grant's detail drawer is open, or "all" for all equity activity.
+  const [open, setOpen] = useState<string | null>(null);
 
   const equity = snapshot?.equity;
 
@@ -139,32 +137,6 @@ export default function EquityPage() {
     const tickers = new Set(visibleGroups.map((c) => c.instrument.ticker));
     return (equity?.upcoming ?? []).filter((u) => tickers.has(u.ticker));
   }, [equity, visibleGroups]);
-
-  // Fixed page size rather than a growing list — the whole point is that this
-  // panel's height stays matched to the vesting-timeline chart beside it,
-  // regardless of how many tranches are actually upcoming.
-  const UPCOMING_PAGE_SIZE = 4;
-  const upcomingPageCount = Math.max(1, Math.ceil(visibleUpcoming.length / UPCOMING_PAGE_SIZE));
-  const currentUpcomingPage = Math.min(upcomingPage, upcomingPageCount - 1);
-  const pagedUpcoming = visibleUpcoming.slice(
-    currentUpcomingPage * UPCOMING_PAGE_SIZE,
-    currentUpcomingPage * UPCOMING_PAGE_SIZE + UPCOMING_PAGE_SIZE,
-  );
-
-  const bars = useMemo<VestBar[]>(
-    () =>
-      visibleGrants
-        .flatMap((summary) =>
-          summary.schedule.map((event) => ({
-            date: event.date,
-            shares: event.shares,
-            vested: event.vested,
-            label: `${summary.grant.label} · ${summary.instrument.ticker}`,
-          })),
-        )
-        .sort((a, b) => (a.date < b.date ? -1 : 1)),
-    [visibleGrants],
-  );
 
   const equityTransactions = useMemo(
     () =>
@@ -347,36 +319,141 @@ export default function EquityPage() {
     });
   };
 
+  /* ------------------------- new layout's data ------------------------- */
+
+  const quoteOf = (instrumentId: string, currency: string) => {
+    const price = market?.quotes[instrumentId]?.price ?? 0;
+    const fx = currency === "SGD" ? 1 : (market?.fx[currency] ?? 1);
+    return { price, fx };
+  };
+
+  const views = useMemo<GrantView[]>(
+    () =>
+      visibleGrants.map((summary) => {
+        const breakdown = saleBreakdowns.find((b) => b.instrument.id === summary.instrument.id);
+        const alloc = breakdown?.allocations.find((a) => a.grantId === summary.grant.id);
+        const sold = alloc?.shares ?? 0;
+        const held = Math.max(0, summary.netSharesReceived - sold);
+        const { price, fx } = quoteOf(summary.instrument.id, summary.instrument.currency);
+        const tagged = (store?.transactions ?? []).filter((t) => t.type === "SELL" && t.grantId === summary.grant.id);
+        const lastTagged = tagged.map((t) => t.date).sort().at(-1);
+        const next = summary.schedule.find((e) => !e.vested);
+        return {
+          summary,
+          held,
+          sold,
+          soldEstimated: Boolean(alloc?.estimated),
+          unvested: summary.sharesUnvested,
+          vestedPct: summary.sharesGranted ? (summary.sharesVested / summary.sharesGranted) * 100 : 0,
+          heldValueSGD: held * price * fx,
+          proceedsSGD: breakdown && breakdown.totalSold ? (breakdown.proceedsSGD / breakdown.totalSold) * sold : 0,
+          next: next ? { date: next.date, shares: next.shares } : undefined,
+          lastSaleDate: lastTagged ?? (sold > 0 ? breakdown?.saleDates.at(-1) : undefined),
+          badDate: Number(summary.grant.grantDate.slice(0, 4)) < 1970,
+        };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visibleGrants, saleBreakdowns, store, market],
+  );
+  const byNewest = (x: GrantView, y: GrantView) => (x.summary.grant.grantDate < y.summary.grant.grantDate ? 1 : -1);
+  const stillVesting = views.filter((v) => v.unvested > 0).sort(byNewest);
+  const fullyVested = views.filter((v) => v.unvested === 0).sort(byNewest);
+
+  const overview = useMemo(() => {
+    const sum = (f: (v: GrantView) => number) => views.reduce((s, v) => s + f(v), 0);
+    const lastVest = views
+      .flatMap((v) => v.summary.schedule.filter((e) => !e.vested).map((e) => e.date))
+      .sort()
+      .at(-1);
+    return {
+      totalGranted: sum((v) => v.summary.sharesGranted),
+      held: sum((v) => v.held),
+      sold: sum((v) => v.sold),
+      unvested: sum((v) => v.unvested),
+      heldValueSGD: sum((v) => v.heldValueSGD),
+      proceedsSGD: saleBreakdowns.filter((b) => visibleInstrumentIds.has(b.instrument.id)).reduce((s, b) => s + b.proceedsSGD, 0),
+      realizedSGD: saleBreakdowns.filter((b) => visibleInstrumentIds.has(b.instrument.id)).reduce((s, b) => s + b.realizedSGD, 0),
+      unvestedValueSGD: sum((v) => v.summary.unvestedValueSGD),
+      lastVestDate: lastVest,
+    };
+  }, [views, saleBreakdowns, visibleInstrumentIds]);
+
+  const calendar = useMemo<CalendarBlock[]>(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const horizon = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
+    const blocks = new Map<string, CalendarBlock>();
+    for (const v of views) {
+      const { price, fx } = quoteOf(v.summary.instrument.id, v.summary.instrument.currency);
+      for (const e of v.summary.schedule) {
+        if (e.vested || e.date < today || e.date > horizon) continue;
+        const b = blocks.get(e.date) ?? { date: e.date, shares: 0, valueSGD: 0, rows: [] };
+        b.shares += e.shares;
+        b.valueSGD += e.shares * price * fx;
+        b.rows.push({ label: v.summary.grant.label, ticker: v.summary.instrument.ticker, shares: e.shares });
+        blocks.set(e.date, b);
+      }
+    }
+    return [...blocks.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [views, market]);
+
   if (loading || !equity) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-[120px] w-full" />
-        <Skeleton className="h-[280px] w-full" />
+        <Skeleton className="h-[160px] w-full" />
+        <Skeleton className="h-[320px] w-full" />
       </div>
     );
   }
 
+  const single = effectiveFilter ? companyGroups.find((c) => c.instrument.id === effectiveFilter) : companyGroups.length === 1 ? companyGroups[0] : undefined;
+  const showTicker = !single;
+  const nextVest = calendar[0] ?? (equity.upcoming.find((u) => visibleGroups.some((c) => c.instrument.ticker === u.ticker)));
+  // Plain sentences: who the shares are from, and when the next ones arrive.
+  const grantsText = (n: number) => `${n} grant${n === 1 ? "" : "s"}`;
+  const nextText = nextVest
+    ? ` Your next shares arrive on ${shortDate(nextVest.date)}, ${relativeDays(nextVest.date)}.`
+    : " Everything has vested.";
+  const subtitle = single
+    ? `Your ${grantsText(single.grants.length)} from ${single.instrument.name}.${nextText}`
+    : `Your ${grantsText(visibleGrants.length)} from ${companyGroups.length} companies.${nextText}`;
+  // The latest price of each company's shares, as used for the values below.
+  const priceNote = visibleGroups
+    .map((c) => `${c.instrument.ticker} ${formatPrice(market?.quotes[c.instrument.id]?.price ?? 0, c.instrument.currency)} ${c.instrument.currency}`)
+    .join(" · ");
+
+  const openView = open && open !== "all" ? views.find((v) => v.summary.grant.id === open) : undefined;
+  const holdingQty = (id: string) => snapshot?.holdings.find((h) => h.instrument.id === id)?.quantity ?? 0;
+
   return (
     <div>
-      <PageHeader
-        title="Employer equity"
-        description="Restricted stock units, from grant through vesting. Vested shares become ordinary holdings; unvested shares stay on the schedule and out of portfolio value."
-        actions={
-          <>
-            <button type="button" className="btn" onClick={() => openNew({ type: "RSU_VEST" })}>
-              Record a vest
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => openEditor(null)}>
-              <Plus />
-              Add grant
-            </button>
-          </>
-        }
-      />
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[30px] font-semibold tracking-[-0.03em] text-ink">Employer equity</h1>
+          <p className="description mt-1">{equity.grants.length ? subtitle : "Restricted stock units, from grant through vesting."}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {companyGroups.length > 1 && (
+            <Segmented
+              label="Filter by company"
+              value={effectiveFilter ?? "all"}
+              onChange={(key) => setCompanyFilter(key === "all" ? null : key)}
+              options={[{ key: "all", label: "All" }, ...companyGroups.map((c) => ({ key: c.instrument.id, label: c.instrument.ticker }))]}
+            />
+          )}
+          <button type="button" className="btn" onClick={() => openNew({ type: "RSU_VEST" })}>
+            Record a vest
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => openEditor(null)}>
+            <Plus />
+            Add grant
+          </button>
+        </div>
+      </header>
 
       {equity.grants.length === 0 ? (
-        <section className="panel">
+        <section className="panel rounded-2xl">
           <EmptyState
             title="No grants recorded"
             description="Add a grant with its vesting schedule. As each tranche vests, record the vest and the shares flow into your holdings automatically."
@@ -388,482 +465,72 @@ export default function EquityPage() {
           />
         </section>
       ) : (
-        <div className="flex flex-col gap-4">
-          {companyGroups.length > 1 && (
-            <div className="flex items-center gap-3 px-1">
-              <span className="eyebrow">Company</span>
-              <Segmented
-                label="Filter by company"
-                value={effectiveFilter ?? "all"}
-                onChange={(key) => setCompanyFilter(key === "all" ? null : key)}
-                options={[
-                  { key: "all", label: "All" },
-                  ...companyGroups.map((c) => ({ key: c.instrument.id, label: c.instrument.ticker })),
-                ]}
-              />
-            </div>
-          )}
+        <div className="flex flex-col gap-6">
+          <Overview {...overview} priceNote={priceNote} />
 
-          <StatRow columns={5}>
-            <div className="p-5">
-              <p className="eyebrow">Granted</p>
-              <p className="figure mt-2 text-[22px] font-medium text-ink">{formatShares(visibleTotals.totalGranted)}</p>
-              <p className="mt-1 text-[11.5px] text-ink-4">
-                across {visibleGrants.length} grant{visibleGrants.length === 1 ? "" : "s"}
-                {!effectiveFilter && companyGroups.length > 1 && `, ${companyGroups.length} companies`}
-              </p>
-            </div>
-            <div className="p-5">
-              <p className="eyebrow">Vested</p>
-              <p className="figure mt-2 text-[22px] font-medium text-ink">{formatShares(visibleTotals.totalVested)}</p>
-              <p className="mt-1 text-[11.5px] text-ink-4">
-                {formatShares(visibleTotals.totalNetReceived)} net of {formatShares(visibleTotals.totalWithheld)} withheld
-              </p>
-            </div>
-            <div className="p-5">
-              <p className="eyebrow">Unvested</p>
-              <p className="figure mt-2 text-[22px] font-medium text-ink">{formatShares(visibleTotals.totalUnvested)}</p>
-              <p className="mt-1 text-[11.5px] text-ink-4">
-                {((visibleTotals.totalUnvested / (visibleTotals.totalGranted || 1)) * 100).toFixed(0)}% of the total award
-              </p>
-            </div>
-            <div className="p-5">
-              <p className="eyebrow">Value of vested shares</p>
-              <p className="figure mt-2 text-[22px] font-medium text-ink">
-                S$ {money(visibleTotals.vestedValueSGD, "SGD")}
-              </p>
-              <p className="mt-1 text-[11.5px] text-ink-4">
-                {formatShares(visibleTotals.heldVestedShares)} shares · counted in portfolio value
-              </p>
-            </div>
-            <div className="p-5">
-              <p className="eyebrow">Unvested, estimated</p>
-              <p className="figure mt-2 text-[22px] font-medium text-ink-2">
-                S$ {money(visibleTotals.unvestedValueSGD, "SGD")}
-              </p>
-              <p className="mt-1 text-[11.5px] text-ink-4">At today&rsquo;s price · not in portfolio value</p>
-            </div>
-          </StatRow>
-
-          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[1fr_320px]">
-            <section className="panel flex flex-col p-5">
-              <PanelHeader
-                title="Vesting timeline"
-                description={effectiveFilter ? "Every tranche for this company, in order." : "Every tranche across every grant, in order."}
-                className="mb-4"
-              />
-              <VestingTimeline bars={bars} />
-            </section>
-
-            <section className="panel flex flex-col p-5">
-              <PanelHeader
-                title="Upcoming"
-                description="The next tranches to vest."
-                className="mb-3"
-                action={
-                  upcomingPageCount > 1 ? (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        className="btn btn-ghost h-6 w-6 px-0"
-                        onClick={() => setUpcomingPage((p) => Math.max(0, p - 1))}
-                        disabled={currentUpcomingPage === 0}
-                        aria-label="Earlier upcoming tranches"
-                      >
-                        <ChevronRight className="rotate-180" />
-                      </button>
-                      <span className="tnum px-0.5 text-[11px] text-ink-4">
-                        {currentUpcomingPage + 1}/{upcomingPageCount}
-                      </span>
-                      <button
-                        type="button"
-                        className="btn btn-ghost h-6 w-6 px-0"
-                        onClick={() => setUpcomingPage((p) => Math.min(upcomingPageCount - 1, p + 1))}
-                        disabled={currentUpcomingPage >= upcomingPageCount - 1}
-                        aria-label="Later upcoming tranches"
-                      >
-                        <ChevronRight />
-                      </button>
-                    </div>
-                  ) : undefined
-                }
-              />
-              {visibleUpcoming.length === 0 ? (
-                <p className="py-8 text-center text-[12.5px] text-ink-4">Everything granted has vested.</p>
-              ) : (
-                <ul className="divide-y divide-line-faint">
-                  {pagedUpcoming.map((event, index) => (
-                    <li key={`${event.grantLabel}-${event.date}-${index}`} className="py-3 first:pt-0">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-[12.5px] text-ink">
-                          {formatShares(event.shares)} {event.ticker}
-                        </span>
-                        <span className="tnum text-[12px] text-ink-2">
-                          S$ {money(event.estValueSGD, "SGD")}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex items-baseline justify-between gap-3">
-                        <span className="text-[11.5px] text-ink-4">{shortDate(event.date)}</span>
-                        <span className="text-[11.5px] text-ink-4">{relativeDays(event.date)}</span>
-                      </div>
-                    </li>
+          <div className="flex flex-col gap-6 min-[900px]:flex-row">
+            <div className="flex min-w-0 flex-1 flex-col gap-6">
+              <section>
+                <h2 className="mb-3 text-[17px] font-semibold text-ink">
+                  Still vesting · {stillVesting.length} grant{stillVesting.length === 1 ? "" : "s"}
+                </h2>
+                <div className="grid grid-cols-1 gap-4 min-[1200px]:grid-cols-2">
+                  {stillVesting.map((v) => (
+                    <GrantCard key={v.summary.grant.id} v={v} showTicker={showTicker} onOpen={() => setOpen(v.summary.grant.id)} />
                   ))}
-                </ul>
-              )}
-              {visibleTaxWithheldSGD > 0 && (
-                <p className="mt-4 border-t border-line pt-3 text-[11.5px] leading-relaxed text-ink-4">
-                  S$ {money(visibleTaxWithheldSGD, "SGD")} of share value has been withheld for tax
-                  across all vests to date.
-                </p>
-              )}
-            </section>
-          </div>
-
-          {visibleGroups.map((group) => (
-            <div key={group.instrument.id} className="flex flex-col gap-4">
-              {companyGroups.length > 1 && (
-                <div className="flex flex-wrap items-baseline justify-between gap-3 px-1 pt-2">
-                  <div className="flex items-center gap-2.5">
-                    <Ticker symbol={group.instrument.ticker} />
-                    <h2 className="text-[14px] font-medium text-ink">{group.instrument.name}</h2>
-                    <span className="text-[12px] text-ink-4">
-                      {group.grants.length} grant{group.grants.length === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                  <p className="text-[12px] text-ink-3">
-                    {formatShares(group.totalVested)} vested · {formatShares(group.totalUnvested)} unvested
-                  </p>
+                  <AddGrantTile onClick={() => openEditor(null)} />
                 </div>
-              )}
+              </section>
 
-              {saleBreakdowns
-                .filter((b) => b.instrument.id === group.instrument.id)
-                .map((breakdown) => (
-                  <section
-                    key={breakdown.instrument.id}
-                    className="panel p-5"
-                    aria-label={`${breakdown.instrument.ticker} shares sold`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <h2 className="text-[13px] font-medium text-ink">Shares sold</h2>
-                      <Ticker symbol={breakdown.instrument.ticker} />
-                    </div>
-
-                    <p className="mt-3 text-[13px] leading-relaxed text-ink-2">
-                      You sold <span className="font-medium text-ink">{formatShares(breakdown.totalSold)} shares</span>
-                      {breakdown.saleDates.length === 1 ? (
-                        <>
-                          , all on <span className="font-medium text-ink">{shortDate(breakdown.saleDates[0])}</span>
-                        </>
-                      ) : (
-                        <>
-                          {" "}
-                          across {breakdown.saleDates.length} sales, from{" "}
-                          <span className="font-medium text-ink">{shortDate(breakdown.saleDates[0])}</span> to{" "}
-                          <span className="font-medium text-ink">
-                            {shortDate(breakdown.saleDates[breakdown.saleDates.length - 1])}
-                          </span>
-                        </>
-                      )}
-                      :
-                    </p>
-
-                    <div className="mt-3 grid grid-cols-2 rounded-lg border border-line [&>*]:border-line [&>*:nth-child(2)]:border-l">
-                      <div className="px-3.5 py-3">
-                        <p className="eyebrow">Proceeds</p>
-                        <p className="tnum mt-1.5 text-[16px] font-medium text-ink">
-                          S$ {money(breakdown.proceedsSGD, "SGD")}
-                        </p>
-                      </div>
-                      <div className="px-3.5 py-3">
-                        <p className="eyebrow">Realised P/L</p>
-                        <p className="mt-1.5">
-                          <Delta value={breakdown.realizedSGD} size="md" />
-                        </p>
-                      </div>
-                    </div>
-                    <p className="mt-2 text-[11px] leading-relaxed text-ink-4">
-                      Realised P/L is this position&rsquo;s total to date — accurate on its own if every{" "}
-                      {breakdown.instrument.ticker} share came from these grants, as is the case here.
-                    </p>
-
-                    <div className="mt-3 overflow-x-auto">
-                      <table className="grid-table table-fixed">
-                        <thead>
-                          <tr>
-                            <th>Grant</th>
-                            <th className="num w-[130px]">Shares sold</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {breakdown.allocations.map((a) => (
-                            <tr key={a.grantId} className="row-hover">
-                              <td className="text-ink-2">
-                                {a.grantLabel}
-                                {a.estimated && <span className="ml-2 text-[11px] text-ink-4">estimated</span>}
-                              </td>
-                              <td className="num text-ink">{formatShares(a.shares)}</td>
-                            </tr>
-                          ))}
-                          <tr>
-                            <td className="border-t border-line pt-2.5 text-[12.5px] font-medium text-ink">Total</td>
-                            <td className="num border-t border-line pt-2.5 text-[12.5px] font-medium text-ink">
-                              {formatShares(breakdown.totalSold)}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <p className="mt-3 text-[13px] leading-relaxed text-ink-2">
-                      That&rsquo;s <span className="font-medium text-ink">{formatShares(breakdown.totalSold)}</span> of the{" "}
-                      <span className="font-medium text-ink">{formatShares(breakdown.totalVested)}</span> shares that have
-                      vested, so you still hold <span className="font-medium text-ink">{formatShares(breakdown.stillHeld)}</span>.
-                    </p>
-
-                    <p className="mt-3 text-[11px] leading-relaxed text-ink-4">
-                      {breakdown.fullyRecorded
-                        ? "Every sale above is tagged to the grant it came from — nothing here is estimated."
-                        : "Rows marked “estimated” weren’t tagged to a grant when recorded, so they’re reconstructed with FIFO — the earliest-vested shares treated as sold first. Edit the sale and set “Which grant?” to make it exact."}
-                    </p>
-                  </section>
-                ))}
-
-              {group.grants.map((summary) => (
-                <section key={summary.grant.id} className="panel" aria-label={`Grant ${summary.grant.label}`}>
-                  <header className="flex flex-wrap items-start justify-between gap-4 px-5 pt-5">
-                    <div>
-                      <div className="flex items-center gap-2.5">
-                        <h2 className="text-[13px] font-medium text-ink">{summary.grant.label}</h2>
-                        <Ticker symbol={summary.instrument.ticker} />
-                        {summary.sharesUnvested === 0 ? (
-                          <Tag tone="muted">Fully vested</Tag>
-                        ) : (
-                          <Tag tone="accent">
-                            {((summary.sharesVested / summary.sharesGranted) * 100).toFixed(0)}% vested
-                          </Tag>
-                        )}
-                        {(() => {
-                          // The same allocation computed for the breakdown panel
-                          // above is the figure that belongs here — this grant's
-                          // own share of what's been sold, not the instrument-
-                          // wide total repeated on every card for that company.
-                          const match = saleBreakdowns
-                            .find((b) => b.instrument.id === summary.instrument.id)
-                            ?.allocations.find((a) => a.grantId === summary.grant.id);
-                          if (!match) return null;
-                          return (
-                            <span
-                              title={
-                                match.estimated
-                                  ? "Not all of this was tagged to the grant directly — part is estimated with FIFO. See 'Shares sold' above."
-                                  : "Recorded directly against this grant."
-                              }
-                            >
-                              <Tag tone="violet">
-                                {formatShares(match.shares)} sold{match.estimated && " (est.)"}
-                              </Tag>
-                            </span>
-                          );
-                        })()}
-                      </div>
-                      <p className="mt-1.5 text-[12px] text-ink-3">
-                        Granted {shortDate(summary.grant.grantDate)} · {formatShares(summary.sharesGranted)} shares
-                        {summary.grant.grantPrice > 0 &&
-                          ` at ${summary.grant.grantPrice.toFixed(2)} ${summary.grant.currency}`}
-                        {summary.grant.platform && ` · ${summary.grant.platform}`}
-                      </p>
-                      {summary.grant.note && <p className="mt-1 text-[11.5px] text-ink-4">{summary.grant.note}</p>}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {(snapshot?.holdings.find((h) => h.instrument.id === summary.instrument.id)?.quantity ?? 0) > 0 && (
-                        <button
-                          type="button"
-                          className="btn"
-                          onClick={() =>
-                            openNew({
-                              type: "SELL",
-                              instrumentId: summary.instrument.id,
-                              grantId: summary.grant.id,
-                            })
-                          }
-                          title={`Record a sale of ${summary.instrument.ticker}, tagged to this grant — sold shares drop out of your holdings once recorded.`}
-                        >
-                          Record sale
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn-ghost h-7 w-7 px-0"
-                        onClick={() => openEditor(summary.grant)}
-                        aria-label={`Edit grant ${summary.grant.label}`}
-                      >
-                        <Pencil />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-danger h-7 w-7 px-0"
-                        onClick={() => setDeleting(summary.grant)}
-                        aria-label={`Delete grant ${summary.grant.label}`}
-                      >
-                        <Trash />
-                      </button>
-                    </div>
-                  </header>
-
-                  <div className="mt-4 grid grid-cols-2 border-y border-line xl:grid-cols-4 [&>*]:border-l [&>*]:border-t [&>*]:border-line [&>*:nth-child(-n+2)]:border-t-0 [&>*:nth-child(odd)]:border-l-0 xl:[&>*]:border-t-0 xl:[&>*:nth-child(odd)]:border-l xl:[&>*:first-child]:border-l-0">
-                    <div className="px-5 py-3.5">
-                      <p className="eyebrow">Vested</p>
-                      <p className="tnum mt-1 text-[14px] text-ink">{formatShares(summary.sharesVested)}</p>
-                    </div>
-                    <div className="px-5 py-3.5">
-                      <p className="eyebrow">Net received</p>
-                      <p className="tnum mt-1 text-[14px] text-ink">{formatShares(summary.netSharesReceived)}</p>
-                    </div>
-                    <div className="px-5 py-3.5">
-                      <p className="eyebrow">Unvested</p>
-                      <p className="tnum mt-1 text-[14px] text-ink">{formatShares(summary.sharesUnvested)}</p>
-                    </div>
-                    <div className="px-5 py-3.5">
-                      <p className="eyebrow">Unvested value today</p>
-                      <p className="tnum mt-1 text-[14px] text-ink-2">
-                        S$ {money(summary.unvestedValueSGD, "SGD")}
-                      </p>
-                    </div>
-                  </div>
-
-                  {overdueRows(summary).length > 0 && (
-                    <div className="flex items-center justify-between gap-4 border-b border-line bg-s4/[0.05] px-5 py-2.5">
-                      <p className="flex items-center gap-2 text-[11.5px] text-ink-3">
-                        <span className="text-s4">
-                          <Warning />
-                        </span>
-                        <span className="text-s4">{overdueRows(summary).length} overdue</span>
-                        <span className="text-ink-4">·</span>
-                        {formatShares(overdueRows(summary).reduce((sum, e) => sum + e.shares, 0))} shares, priced
-                        automatically at each vesting date
-                      </p>
-                      <button
-                        type="button"
-                        className="btn shrink-0"
-                        onClick={() => void recordOverdue(summary)}
-                        disabled={pending}
-                      >
-                        {pending ? "Recording…" : `Record all ${overdueRows(summary).length}`}
-                      </button>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => toggleGrant(summary.grant.id)}
-                    aria-expanded={expandedGrants.has(summary.grant.id)}
-                    className="flex w-full items-center justify-between gap-3 border-t border-line px-5 py-2.5 text-left transition-colors hover:bg-white/[0.025]"
-                  >
-                    <span className="flex items-center gap-2 text-[12px] text-ink-2">
-                      <span className="text-ink-3">
-                        {expandedGrants.has(summary.grant.id) ? <ChevronDown /> : <ChevronRight />}
-                      </span>
-                      Vesting schedule
-                      <span className="text-ink-4">
-                        · {summary.schedule.length} tranche{summary.schedule.length === 1 ? "" : "s"}
-                      </span>
-                    </span>
-                    <span className="text-[11.5px] text-ink-4">
-                      {expandedGrants.has(summary.grant.id) ? "Hide" : "Show"}
-                    </span>
-                  </button>
-
-                  {expandedGrants.has(summary.grant.id) && (
-                  <table className="grid-table table-fixed">
-                    <thead>
-                      <tr>
-                        <th className="w-[30px]" />
-                        <th className="w-[120px]">Vesting date</th>
-                        <th className="num w-[80px]">Shares</th>
-                        <th className="w-[190px]">Status</th>
-                        <th className="num w-[150px]">Value at today&rsquo;s price &middot; SGD</th>
-                        <th className="w-[110px]" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {summary.schedule.map((event, index) => {
-                        const recorded = Boolean(event.txId);
-                        return (
-                          <tr key={`${event.date}-${index}`} className="row-hover">
-                            <td className="pr-0">
-                              <span className={recorded ? "text-pos" : "text-ink-4"}>
-                                {recorded ? <Check /> : <span className="block h-[14px] w-[14px]" />}
-                              </span>
-                            </td>
-                            <td className="text-ink-2">{shortDate(event.date)}</td>
-                            <td className="num text-ink">{formatShares(event.shares)}</td>
-                            <td className="text-[12px]">
-                              {recorded ? (
-                                <span className="text-ink-2">Vested and recorded</span>
-                              ) : event.vested ? (
-                                <span className="text-s4">Due — not yet recorded</span>
-                              ) : (
-                                <span className="text-ink-3">Scheduled · {relativeDays(event.date)}</span>
-                              )}
-                            </td>
-                            <td className="num text-ink-2">
-                              {money(
-                                event.shares *
-                                  (snapshot?.holdings.find((h) => h.instrument.id === summary.instrument.id)?.price ?? 0) *
-                                  (snapshot?.holdings.find((h) => h.instrument.id === summary.instrument.id)?.fxRate ?? 1),
-                                "SGD",
-                              )}
-                            </td>
-                            <td className="text-right">
-                              {!recorded && (
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost"
-                                  onClick={() =>
-                                    openNew({
-                                      type: "RSU_VEST",
-                                      instrumentId: summary.instrument.id,
-                                      grantId: summary.grant.id,
-                                      date: event.date,
-                                      quantity: String(event.shares),
-                                    })
-                                  }
-                                >
-                                  Record vest
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  )}
+              {fullyVested.length > 0 && (
+                <section>
+                  <h2 className="mb-3 text-[17px] font-semibold text-ink">
+                    Fully vested · {fullyVested.length} grant{fullyVested.length === 1 ? "" : "s"}
+                  </h2>
+                  <FullyVestedList views={fullyVested} showTicker={showTicker} onOpen={setOpen} />
                 </section>
-              ))}
+              )}
             </div>
-          ))}
 
-          <section className="panel" aria-label="Equity activity">
-            <PanelHeader
-              className="px-5 pb-4 pt-5"
-              title="Equity activity"
-              description="Every vest, tax withholding, and sale for shares that came from these grants — with the exact date and price each time."
-              action={
-                <Link href="/transactions" className="btn btn-ghost">
-                  All transactions
-                </Link>
-              }
-            />
-            <div className="border-t border-line">
-              <TransactionsTable
-                transactions={equityTransactions}
-                emptyMessage="No vests, withholdings, or sales recorded yet."
-              />
+            <div className="min-[900px]:w-[330px] min-[900px]:shrink-0">
+              {/* Same height as the "Still vesting" heading, so the calendar's top
+                  lines up with the first row of grant cards. */}
+              <h2 aria-hidden="true" className="invisible mb-3 text-[17px] font-semibold max-[899px]:hidden">
+                &nbsp;
+              </h2>
+              <VestingCalendar blocks={calendar} showTicker={showTicker} />
             </div>
-          </section>
+          </div>
         </div>
+      )}
+
+      {openView && (
+        <Drawer title="Grant" onClose={() => setOpen(null)}>
+          <GrantDetail
+            v={openView}
+            transactions={store?.transactions ?? []}
+            canSell={holdingQty(openView.summary.instrument.id) > 0}
+            overdue={overdueRows(openView.summary).length}
+            pending={pending}
+            onSell={() => openNew({ type: "SELL", instrumentId: openView.summary.instrument.id, grantId: openView.summary.grant.id })}
+            onEdit={() => openEditor(openView.summary.grant)}
+            onDelete={() => setDeleting(openView.summary.grant)}
+            onRecordVest={(date, shares) =>
+              openNew({ type: "RSU_VEST", instrumentId: openView.summary.instrument.id, grantId: openView.summary.grant.id, date, quantity: String(shares) })
+            }
+            onRecordOverdue={() => void recordOverdue(openView.summary)}
+            onViewAll={() => setOpen("all")}
+          />
+        </Drawer>
+      )}
+      {open === "all" && (
+        <Drawer title="All equity activity" onClose={() => setOpen(null)}>
+          <h2 className="text-[20px] font-semibold text-ink">Equity activity</h2>
+          <p className="description mt-1">Every vest, tax withholding and sale for shares from these grants.</p>
+          <div className="panel mt-4 overflow-hidden rounded-xl">
+            <TransactionsTable transactions={equityTransactions} emptyMessage="No vests, withholdings, or sales recorded yet." />
+          </div>
+        </Drawer>
       )}
 
       <GrantDialog open={dialogOpen} onClose={() => setDialogOpen(false)} editing={editing} />
@@ -871,15 +538,17 @@ export default function EquityPage() {
       <ConfirmDialog
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
-        onConfirm={() => void removeGrant()}
+        onConfirm={() => void (async () => {
+          await removeGrant();
+          setOpen(null);
+        })()}
         pending={pending}
         title="Delete this grant?"
         body={
           deleting && (
             <>
               <p>
-                {deleting.label} — {formatShares(deleting.sharesGranted)} shares granted on{" "}
-                {shortDate(deleting.grantDate)}.
+                {deleting.label}: {formatShares(deleting.sharesGranted)} shares granted on {shortDate(deleting.grantDate)}.
               </p>
               <p className="mt-2.5 text-ink-3">
                 Its vesting schedule will be removed. Vesting transactions already recorded must be deleted first, and

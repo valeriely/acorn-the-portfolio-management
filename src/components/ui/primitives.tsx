@@ -30,7 +30,7 @@ export function PanelHeader({
     <header className={`flex items-start justify-between gap-6 ${className}`}>
       <div className="min-w-0">
         <h2 className="text-[13px] font-medium tracking-[-0.012em] text-ink">{title}</h2>
-        {description && <p className="mt-1 text-[12px] leading-relaxed text-ink-3">{description}</p>}
+        {description && <p className="description mt-1">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </header>
@@ -52,7 +52,7 @@ export function PageHeader({
     <header className="mb-7 flex flex-wrap items-end justify-between gap-5">
       <div className="min-w-0">
         <h1 className="text-[21px] font-semibold tracking-[-0.03em] text-ink">{title}</h1>
-        {description && <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-ink-3">{description}</p>}
+        {description && <p className="description mt-1.5 max-w-[62ch]">{description}</p>}
         {meta && <div className="mt-3">{meta}</div>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

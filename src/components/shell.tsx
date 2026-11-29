@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BackupControls } from "./backup-controls";
 import { usePortfolio } from "./data-context";
+import { Celebration, WELCOME_MESSAGES } from "./celebration";
 import { EditNameDialog, WelcomeScreen } from "./welcome";
 import { useTransactionDialog } from "./transactions/transaction-dialog";
 import {
@@ -138,6 +139,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { store, loading } = usePortfolio();
   const name = store?.profile?.name ?? null;
   const [editingName, setEditingName] = useState(false);
+  // Set right after a new user enters their name on the welcome page. Lives
+  // here (not in the welcome screen), because the welcome screen disappears
+  // the moment the name is saved.
+  const [welcomed, setWelcomed] = useState<string | null>(null);
+  useEffect(() => {
+    const onWelcomed = (e: Event) => setWelcomed((e as CustomEvent<string>).detail);
+    window.addEventListener("acorn:welcomed", onWelcomed);
+    return () => window.removeEventListener("acorn:welcomed", onWelcomed);
+  }, []);
+  const welcomeCelebration = welcomed && (
+    <Celebration
+      name={welcomed}
+      messages={WELCOME_MESSAGES}
+      summary="Your portfolio, all in one place. Start by adding what you own."
+      buttonLabel="Let’s go"
+      onClose={() => setWelcomed(null)}
+    />
+  );
   const { openNew } = useTransactionDialog();
   const [navOpen, setNavOpen] = useState(false);
   // Desktop only: shrinks the sidebar to an icon strip. Remembered per browser.
@@ -178,6 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <Suspense>
         <WelcomeScreen acorn={<PixelAcorn />} preview />
+        {welcomeCelebration}
       </Suspense>
     );
   }
@@ -197,6 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
+      {welcomeCelebration}
       {navOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/55 lg:hidden"

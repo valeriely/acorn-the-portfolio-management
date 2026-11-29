@@ -104,7 +104,7 @@ export function PerformancePanel() {
               </span>
             </p>
           ) : (
-            <p className="mt-1.5 text-[12px] text-ink-4">
+            <p className="description mt-1.5">
               {scope === "ex-equity"
                 ? "Value of your brokerage holdings only, converted to SGD each day — employer equity excluded."
                 : "Value of everything you hold, converted to SGD each day."}
