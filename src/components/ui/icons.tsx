@@ -91,3 +91,66 @@ export const Search = ({ className = "" }: Props) => (
     <path d="M10.2 10.2L13.5 13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 );
+
+/* Sidebar navigation icons: 20px outline, 1.5 stroke. */
+const navIcon = (path: React.ReactNode) =>
+  function NavIcon({ className = "" }: Props) {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={`${base} ${className}`} aria-hidden="true">
+        {path}
+      </svg>
+    );
+  };
+
+export const NavOverview = navIcon(
+  <>
+    <circle cx="7" cy="7" r="3.25" />
+    <rect x="13.75" y="3.75" width="6.5" height="6.5" rx="1" />
+    <rect x="3.75" y="13.75" width="6.5" height="6.5" rx="1" />
+    <circle cx="17" cy="17" r="3.25" />
+  </>,
+);
+
+export const NavHoldings = navIcon(
+  <>
+    <path d="M7 3v3M7 18v3M17 3v5M17 16v5" />
+    <rect x="4.75" y="6" width="4.5" height="12" rx="1" />
+    <rect x="14.75" y="8" width="4.5" height="8" rx="1" />
+  </>,
+);
+
+export const NavEquity = navIcon(
+  <>
+    <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+    <path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 13h17" />
+  </>,
+);
+
+export const NavTransactions = navIcon(
+  <>
+    <path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5" />
+    <path d="M20 16H6M9.5 12.5 6 16l3.5 3.5" />
+  </>,
+);
+
+export const NavDividends = navIcon(
+  <>
+    <ellipse cx="9.5" cy="7" rx="5.5" ry="2.5" />
+    <path d="M4 7v4c0 1.4 2.5 2.5 5.5 2.5S15 12.4 15 11V7" />
+    <circle cx="16.5" cy="16" r="4" />
+    <path d="M16.5 14.5v3" />
+  </>,
+);
+
+export const ChevronLeft = ({ className = "" }: Props) => (
+  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" className={`${base} ${className}`} aria-hidden="true">
+    <path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const NavAnalysis = navIcon(
+  <>
+    <path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z" />
+    <path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z" />
+  </>,
+);

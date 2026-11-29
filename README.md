@@ -28,16 +28,22 @@ On first run the sample portfolio is copied from `src/lib/seed-store.json` into
 
 All figures below come from the built-in sample portfolio.
 
-![Overview: headline figures, performance chart and portfolio cards](docs/screenshots/overview.png)
+**First visit.** Acorn asks what to call you, then opens the dashboard.
+
+![Landing page: "Watch your acorns grow." with the name card](docs/screenshots/landing.png)
+
+**Overview.** Headline figures, performance over time, and cards that expand into holdings, dividends and company equity.
+
+![Overview](docs/screenshots/overview.png)
 
 | | |
 |---|---|
 | ![Holdings](docs/screenshots/holdings.png) | ![A single holding with its transaction history](docs/screenshots/holding-detail.png) |
 | **Holdings**: every position in detail | **One holding**: price history and every order |
-| ![Transactions](docs/screenshots/transactions.png) | ![Employer equity](docs/screenshots/equity.png) |
-| **Transactions**: add, edit and delete | **Employer equity**: RSU grants and vesting |
-| ![Dividends](docs/screenshots/dividends.png) | |
-| **Dividends**: projected and recorded income | |
+| ![Analysis](docs/screenshots/analysis.png) | ![Transactions](docs/screenshots/transactions.png) |
+| **Analysis**: concentration, exposure and benchmark tilt | **Transactions**: add, edit and delete |
+| ![Employer equity](docs/screenshots/equity.png) | ![Dividends](docs/screenshots/dividends.png) |
+| **Employer equity**: RSU grants and vesting | **Dividends**: projected and recorded income |
 
 ---
 
@@ -45,12 +51,19 @@ All figures below come from the built-in sample portfolio.
 
 | Route | What it answers |
 |---|---|
-| `/` | What is it worth, what did it cost, what has it made, what do I own |
+| first visit | A welcome page asks for your name; it's saved locally and used in greetings. Click your name in the sidebar to change it |
+| `/` | What is it worth, what did I put in, how much has it grown, and what happened today |
 | `/holdings` | Every position in detail |
 | `/holdings/[id]` | One position: price history with your own entries marked, and its full transaction record |
+| `/analysis` | How concentrated the portfolio is; exposure by region, sector and currency; tilt against the All-World or S&P 500; dividend income by year |
 | `/equity` | RSU grants, vesting schedule, vested vs unvested, upcoming tranches |
 | `/transactions` | The source of truth. Add, edit, delete — everything else recalculates |
 | `/dividends` | Projected yearly income from Singapore holdings, plus every dividend recorded |
+
+Entering a transaction: the instrument field is a search box (type a ticker or
+company name), **Fetch** fills the closing price for the date — or, for a
+dividend, the payout that date belongs to, with the shares you held on the
+ex-dividend date.
 
 ## How the numbers are worked out
 
@@ -99,6 +112,23 @@ The portfolio value series values each position at that day's close and that
 day's FX rate, carrying the last known close forward across days a given
 exchange was shut.
 
+## Analysis
+
+Exposure is valued at today's market value in SGD. **ETFs are looked through**:
+a fund's value is spread across sectors and regions by its published make-up
+rather than counted as one "fund" slice. Stocks get their sector from Yahoo
+Finance and their region from where they're listed; both can be changed on the
+Analysis page, as can each ETF's fund type.
+
+Fund and benchmark make-ups (S&P 500, FTSE All-World and common index funds)
+are **approximate, dated snapshots** in `src/lib/reference.ts`, since no free
+source provides them live. They move slowly, so they're fine for spotting
+tilts; update them there when you want fresher numbers.
+
+Concentration shows each holding's share of the portfolio, the top 1/3/5, and
+an "effective number of holdings" (1 ÷ the sum of squared weights). A single
+holding above 20% is flagged.
+
 ## Data and storage
 
 Everything lives in `data/store.json`, written through a serialised
@@ -137,19 +167,34 @@ what points at it first.
 | PUT | `/api/prices` | manual price override |
 | GET | `/api/dividends` | projected dividend income from each holding's payout history |
 | GET / POST | `/api/backup` | export everything as one JSON file / import one (validated, current data saved first) |
-| POST | `/api/reset` | restore the example portfolio |
+| GET | `/api/analysis?benchmark=allworld\|sp500` | exposure, concentration, tilt and dividends by year |
+| POST | `/api/classify` | fill in missing sectors, regions and ETF fund types |
+| PUT | `/api/profile` | save the name used in greetings |
+| POST | `/api/reset` | restore the example portfolio (keeps your name) |
 
 ## Design
 
-A graphite dark theme with a pixel-art acorn as its mark. The Overview's four
-headline cards carry the only decoration: grainy mesh-gradient fills (blurred
-colour clouds with film grain), with gains and losses shown in white with their
-sign so they stay readable on colour. Everywhere else the palette is almost
-entirely neutral, so that the two colours carrying financial meaning — gain and loss — are the only saturated
-things on screen, and a single accent carries interaction. Every colour was
-checked for contrast against the two surfaces it sits on; the chart series
-palette is a validated categorical set that clears colour-vision-deficiency
-separation on this background.
+A neutral near-black theme with a pixel-art acorn as its mark and one accent,
+**Cyan Glow** (`#57C0D0`), from the Tidal palette below. Gain and loss are the
+only other saturated colours, and every colour was checked for contrast against
+the surfaces it sits on.
+
+**Tidal** is the brand palette, used for the welcome page's long-exposure
+streaks and the Overview's four grainy stat cards, which read as one continuous
+strip:
+
+| Name | Hex | | Name | Hex |
+|---|---|---|---|---|
+| Khaki Mist | `#9C9A6A` | | Lagoon Teal | `#2B8A9A` |
+| Moss Shadow | `#4A4A2E` | | Sea Glass | `#3FA8A0` |
+| Abyss | `#0C100E` | | Cyan Glow | `#57C0D0` |
+| Deep Current | `#16357E` | | Fern | `#6F8A3A` |
+| Electric Tide | `#1C3FB4` | | Sage Light | `#8E9450` |
+
+Interactions are animated with CSS only (buttons lift and press, pages rise
+in), and everything that moves stops for anyone with Reduce Motion turned on.
+The sidebar never needs scrolling: it tightens and drops optional extras on
+shorter windows.
 
 Charts are hand-built SVG rather than a charting library, so the marks follow
 one spec: 2px lines, a 10% area wash clipped to the plot, hairline solid

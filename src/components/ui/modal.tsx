@@ -3,6 +3,24 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Close } from "./icons";
 
+/*
+ * Page scroll is frozen while any dialog is open. A shared count, rather than
+ * each dialog saving and restoring the old value, means overlapping dialogs
+ * can never leave the page stuck unscrollable: scrolling always comes back
+ * when the last one closes.
+ */
+let openDialogs = 0;
+
+function lockScroll() {
+  openDialogs += 1;
+  if (openDialogs === 1) document.body.style.overflow = "hidden";
+}
+
+function unlockScroll() {
+  openDialogs = Math.max(0, openDialogs - 1);
+  if (openDialogs === 0) document.body.style.overflow = "";
+}
+
 export function Modal({
   open,
   onClose,
@@ -21,11 +39,23 @@ export function Modal({
   width?: number;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  // Kept in a ref so a parent passing a new onClose each render doesn't
+  // re-run the effects below (which would also steal focus while typing).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  // Freeze page scroll and focus the first field — once per opening.
+  useEffect(() => {
+    if (!open) return;
+    lockScroll();
+    panel.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+    return unlockScroll;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") closeRef.current();
       if (event.key !== "Tab") return;
 
       // Keep focus inside the dialog, so tabbing can't wander onto the page
@@ -46,17 +76,8 @@ export function Modal({
     };
 
     document.addEventListener("keydown", onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const firstField = panel.current?.querySelector<HTMLElement>("input, select, textarea");
-    firstField?.focus();
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open, onClose]);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   if (!open) return null;
 

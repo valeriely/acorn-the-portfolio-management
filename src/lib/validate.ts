@@ -1,4 +1,5 @@
-import type { Currency, Instrument, RsuGrant, Store, Transaction, TxType, VestEvent } from "./types";
+import { FUNDS, REGIONS, SECTORS } from "./reference";
+import type { Currency, Instrument, Profile, RsuGrant, Store, Transaction, TxType, VestEvent } from "./types";
 
 export class ValidationError extends Error {}
 
@@ -113,7 +114,17 @@ export function parseInstrument(input: unknown, store: Store, existing?: Instrum
     exchange: str(merged.exchange, "Exchange", { max: 40 }),
     currency: currency(merged.currency, "Trading currency"),
     kind,
+    ...classification(merged),
   };
+}
+
+/** Optional analysis tags. Unknown values are dropped rather than rejected. */
+function classification(merged: Record<string, unknown>): Pick<Instrument, "sector" | "region" | "fund"> {
+  const out: Pick<Instrument, "sector" | "region" | "fund"> = {};
+  if (typeof merged.sector === "string" && (SECTORS as readonly string[]).includes(merged.sector)) out.sector = merged.sector;
+  if (typeof merged.region === "string" && (REGIONS as readonly string[]).includes(merged.region)) out.region = merged.region;
+  if (typeof merged.fund === "string" && merged.fund in FUNDS) out.fund = merged.fund;
+  return out;
 }
 
 /* ---------------------------------- grants --------------------------------- */
@@ -153,4 +164,12 @@ export function parseGrant(input: unknown, store: Store, existing?: RsuGrant): R
     ...(merged.platform ? { platform: str(merged.platform, "Platform", { max: 80, required: false }) } : {}),
     ...(merged.note ? { note: str(merged.note, "Note", { max: 400, required: false }) } : {}),
   };
+}
+
+/* --------------------------------- profile --------------------------------- */
+
+export function parseProfile(input: unknown): Profile {
+  const body = (input ?? {}) as Record<string, unknown>;
+  const name = str(body.name, "Name", { max: 40 }).replace(/\s+/g, " ");
+  return { name };
 }

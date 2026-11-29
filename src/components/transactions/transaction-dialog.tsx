@@ -1,5 +1,6 @@
 "use client";
 
+import { InstrumentPicker } from "@/components/ui/instrument-picker";
 import {
   createContext,
   useCallback,
@@ -198,6 +199,8 @@ function TransactionDialog({
   const [instrumentDialog, setInstrumentDialog] = useState(false);
   const [autofilling, setAutofilling] = useState(false);
   const [autofilled, setAutofilled] = useState<string | null>(null);
+  // Once the person has picked a date themselves, nothing overwrites it.
+  const [dateTouched, setDateTouched] = useState(false);
 
   const instruments = store?.instruments ?? [];
   const grants = store?.grants ?? [];
@@ -205,6 +208,7 @@ function TransactionDialog({
   useEffect(() => {
     if (!open) return;
     setAutofilled(null);
+    setDateTouched(Boolean(editing) || Boolean(seed.date));
     if (editing) {
       setForm(fromTransaction(editing));
       return;
@@ -242,55 +246,58 @@ function TransactionDialog({
   const instrument = instruments.find((i) => i.id === form.instrumentId);
   const shape = SHAPES[form.type];
 
-  // Dividends are the one type where every number is already public: how many
-  // shares are held, and what the company last actually paid per share. Fill
-  // them in the moment DIVIDEND is picked (or the instrument changes while it
-  // is), rather than making someone look up their own holding and a payout
-  // history that is already sitting in the dividend forecast.
-  useEffect(() => {
-    if (!open || editing) return;
-    if (form.type !== "DIVIDEND" || !form.instrumentId) return;
-    let cancelled = false;
-    const instrumentId = form.instrumentId;
-    setAutofilling(true);
-    fetch(`/api/dividend-lookup?instrument=${encodeURIComponent(instrumentId)}`)
-      .then((res) => res.json())
-      .then(async (data) => {
-        if (cancelled) return;
-        let fxRate: number | null = null;
-        if (data.lastDate) {
-          const quote = await fetch(
-            `/api/quote?instrument=${encodeURIComponent(instrumentId)}&date=${data.lastDate}`,
-          ).then((res) => res.json());
-          fxRate = quote.fxRate ?? null;
-        }
-        if (cancelled) return;
+  // Dividends: every number is public — the payout per share, how many
+  // shares were held for it, and the exchange rate. Looked up when Dividend is
+  // picked, when the instrument changes, and when the date changes.
+  //  - If the person has set a date, it is the payment date: find the dividend
+  //    that payment belongs to, and never change their date.
+  //  - If not, use the most recent dividend and fill in its date.
+  const lookupDividend = useCallback(
+    async (instrumentId: string, date: string | null, isCancelled: () => boolean = () => false) => {
+      setAutofilling(true);
+      try {
+        const query = `instrument=${encodeURIComponent(instrumentId)}${date ? `&date=${date}` : ""}`;
+        const data = await (await fetch(`/api/dividend-lookup?${query}`)).json();
+        if (isCancelled()) return;
         setForm((prev) => {
           if (prev.instrumentId !== instrumentId || prev.type !== "DIVIDEND") return prev;
           return {
             ...prev,
             quantity: data.quantity ? String(data.quantity) : prev.quantity,
-            price: data.lastAmount != null ? String(data.lastAmount) : prev.price,
-            date: data.lastDate ?? prev.date,
-            fxRate: fxRate ? fxRate.toFixed(4) : prev.fxRate,
+            price: data.amount != null ? String(data.amount) : prev.price,
+            date: date ?? data.exDate ?? prev.date,
+            fxRate: data.fxRate ? Number(data.fxRate).toFixed(4) : prev.fxRate,
           };
         });
         setAutofilled(
-          data.lastDate
-            ? `Shares held and last public payout — ${data.lastAmount} per share on ${data.lastDate}`
-            : data.quantity
-              ? "Shares held filled in — no recent public dividend found for this one"
-              : null,
+          data.matched
+            ? data.quantity
+              ? `${data.amount} per share (ex-dividend ${data.exDate}) · ${data.quantity} shares held then`
+              : `${data.amount} per share (ex-dividend ${data.exDate}), but you held no shares on that date`
+            : date
+              ? "No public dividend found around this date. Enter the amount manually."
+              : "No recent public dividend found for this one",
         );
-      })
-      .catch(() => setAutofilled(null))
-      .finally(() => {
-        if (!cancelled) setAutofilling(false);
-      });
+      } catch {
+        if (!isCancelled()) setAutofilled(null);
+      } finally {
+        if (!isCancelled()) setAutofilling(false);
+      }
+    },
+    [],
+  );
+
+  const dividendDate = dateTouched ? form.date : null;
+  useEffect(() => {
+    if (!open || editing) return;
+    if (form.type !== "DIVIDEND" || !form.instrumentId) return;
+    if (dividendDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(dividendDate)) return;
+    let cancelled = false;
+    void lookupDividend(form.instrumentId, dividendDate, () => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [open, editing, form.type, form.instrumentId]);
+  }, [open, editing, form.type, form.instrumentId, dividendDate, lookupDividend]);
 
   // The instrument dictates the trading currency, and the live rate is the
   // sensible default for a same-day entry.
@@ -316,10 +323,18 @@ function TransactionDialog({
   const set = useCallback(<K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setAutofilled(null);
+    if (key === "date") setDateTouched(true);
   }, []);
 
   const autofill = async () => {
     if (!form.instrumentId || !form.date) return;
+    // For a dividend, Fetch means the dividend paid around this date —
+    // not the share's closing price.
+    if (form.type === "DIVIDEND") {
+      setDateTouched(true);
+      await lookupDividend(form.instrumentId, form.date);
+      return;
+    }
     setAutofilling(true);
     try {
       const res = await fetch(`/api/quote?instrument=${encodeURIComponent(form.instrumentId)}&date=${form.date}`);
@@ -463,18 +478,12 @@ function TransactionDialog({
 
             <Field label="Instrument" span={3}>
               <div className="flex gap-2">
-                <select
-                  className="input"
+                <InstrumentPicker
+                  instruments={instruments}
                   value={form.instrumentId}
-                  onChange={(e) => set("instrumentId", e.target.value)}
-                >
-                  <option value="">Select…</option>
-                  {instruments.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.ticker} — {i.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(id) => set("instrumentId", id)}
+                  onAddNew={() => setInstrumentDialog(true)}
+                />
                 <button
                   type="button"
                   className="btn shrink-0 px-2.5"
@@ -524,7 +533,11 @@ function TransactionDialog({
                     className="btn shrink-0 px-2.5"
                     onClick={() => void autofill()}
                     disabled={!form.instrumentId || !form.date || autofilling}
-                    title="Fill in the closing price on this date"
+                    title={
+                      form.type === "DIVIDEND"
+                        ? "Fill in the dividend paid around this date"
+                        : "Fill in the closing price on this date"
+                    }
                   >
                     {autofilling ? "…" : "Fetch"}
                   </button>

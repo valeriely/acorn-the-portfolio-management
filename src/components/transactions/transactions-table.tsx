@@ -4,8 +4,16 @@ import { useState } from "react";
 import { useAction, usePortfolio } from "@/components/data-context";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { Pencil, Trash } from "@/components/ui/icons";
-import { Ticker } from "@/components/ui/primitives";
-import { money, price as formatPrice, shares as formatShares, shortDate, TX_LABELS } from "@/lib/format";
+import { Tag, Ticker } from "@/components/ui/primitives";
+import {
+  currencySymbol,
+  currencyTone,
+  money,
+  price as formatPrice,
+  shares as formatShares,
+  shortDate,
+  TX_LABELS,
+} from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 import { useTransactionDialog } from "./transaction-dialog";
 
@@ -34,24 +42,29 @@ function signedQuantity(tx: Transaction) {
  * is paid for it — so it counts as value received, not as money spent; the
  * shares surrendered to cover tax are the matching outflow.
  */
-export function amountSGD(tx: Transaction) {
+export function amountLocal(tx: Transaction) {
   const gross = tx.quantity * tx.price;
   switch (tx.type) {
     case "BUY":
-      return -(gross + tx.fee) * tx.fxRate;
+      return -(gross + tx.fee);
     case "RSU_VEST":
-      return (gross - tx.fee) * tx.fxRate;
+      return gross - tx.fee;
     case "SELL":
-      return (gross - tx.fee) * tx.fxRate;
+      return gross - tx.fee;
     case "DIVIDEND":
-      return (gross - tx.fee - (tx.tax ?? 0)) * tx.fxRate;
+      return gross - tx.fee - (tx.tax ?? 0);
     case "TAX_WITHHOLDING":
-      return -gross * tx.fxRate;
+      return -gross;
     case "FEE":
-      return -(tx.price + tx.fee) * tx.fxRate;
+      return -(tx.price + tx.fee);
     default:
       return 0;
   }
+}
+
+/** The same amount in SGD, at the exchange rate on the transaction date. */
+export function amountSGD(tx: Transaction) {
+  return amountLocal(tx) * tx.fxRate;
 }
 
 export function TransactionsTable({
@@ -83,7 +96,11 @@ export function TransactionsTable({
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="grid-table table-fixed">
+        <table
+          // Too many columns to squash: below this width it scrolls sideways
+          // instead of crushing the instrument column.
+          className={`grid-table table-fixed ${showInstrument ? "min-w-[1080px]" : "min-w-[860px]"}`}
+        >
           <thead>
             <tr>
               <th className="w-[100px]">Date</th>
@@ -91,9 +108,10 @@ export function TransactionsTable({
               {showInstrument ? <th>Instrument</th> : null}
               <th className="num w-[90px]">Quantity</th>
               <th className="num w-[88px]">Price</th>
-              <th className="w-[52px]">Ccy</th>
+              <th className="w-[64px]">Ccy</th>
               <th className="num w-[76px]">FX</th>
               <th className="num w-[76px]">Fees</th>
+              <th className="num w-[124px]">Amount&nbsp;· Local</th>
               <th className="num w-[112px]">Amount&nbsp;· SGD</th>
               <th className="w-[62px]" />
             </tr>
@@ -102,6 +120,7 @@ export function TransactionsTable({
             {transactions.map((tx) => {
               const asset = instrument(tx.instrumentId);
               const amount = amountSGD(tx);
+              const local = amountLocal(tx);
               return (
                 <tr key={tx.id} className="row-hover group">
                   <td className="text-ink-2">{shortDate(tx.date)}</td>
@@ -120,11 +139,18 @@ export function TransactionsTable({
                   <td className="num text-ink-2">
                     {tx.type === "SPLIT" ? "—" : formatPrice(tx.price, tx.currency)}
                   </td>
-                  <td className="text-[11.5px] text-ink-4">{tx.currency}</td>
+                  <td>
+                    <Tag tone={currencyTone(tx.currency)}>{tx.currency}</Tag>
+                  </td>
                   <td className="num text-[11.5px] text-ink-4">
                     {tx.currency === "SGD" ? "—" : tx.fxRate.toFixed(4)}
                   </td>
                   <td className="num text-[12px] text-ink-3">{tx.fee > 0 ? formatPrice(tx.fee, tx.currency) : "—"}</td>
+                  <td className={`num text-[12.5px] ${local > 0 ? "text-pos" : local < 0 ? "text-ink-2" : "text-ink-4"}`}>
+                    {Math.abs(local) < 0.005
+                      ? "—"
+                      : `${local > 0 ? "+" : "−"}${currencySymbol(tx.currency)}${money(Math.abs(local), tx.currency)}`}
+                  </td>
                   <td className={`num ${amount > 0 ? "text-pos" : amount < 0 ? "text-ink" : "text-ink-4"}`}>
                     {Math.abs(amount) < 0.005
                       ? "—"

@@ -32,6 +32,12 @@ export interface Instrument {
   exchange: string;
   currency: Currency;
   kind: AssetKind;
+  /** Stocks: GICS sector (see lib/reference). Filled from Yahoo, editable. */
+  sector?: string;
+  /** Stocks: region of the business. Defaults to where it's listed. */
+  region?: string;
+  /** ETFs: which fund profile to look through (a key of FUNDS). */
+  fund?: string;
 }
 
 export interface Transaction {
@@ -87,6 +93,11 @@ export interface PriceOverride {
   updatedAt: string;
 }
 
+export interface Profile {
+  /** The name used in greetings. */
+  name: string;
+}
+
 export interface Store {
   baseCurrency: "SGD";
   instruments: Instrument[];
@@ -94,6 +105,8 @@ export interface Store {
   grants: RsuGrant[];
   /** Manual price entries, used when a live quote is unavailable. */
   priceOverrides: PriceOverride[];
+  /** Who uses this copy of Acorn. Asked for on first visit. */
+  profile?: Profile;
 }
 
 /* ------------------------------- market data ------------------------------ */

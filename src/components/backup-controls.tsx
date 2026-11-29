@@ -61,7 +61,7 @@ export function BackupControls() {
 
   return (
     <div className="px-1">
-      <p className="eyebrow mb-2">Your data</p>
+      <p className="sidebar-optional mb-2 text-[13px] text-[#7E8296]">Your data</p>
       <div className="grid grid-cols-2 gap-1.5">
         <a href="/api/backup" download className="btn h-7 text-[12px]" title="Download all your data as one file">
           <Download />

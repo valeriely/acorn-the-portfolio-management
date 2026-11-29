@@ -1,5 +1,5 @@
 import type { Instrument, PriceOverride, RsuGrant, Store, Transaction } from "./types";
-import { parseGrant, parseInstrument, parseTransaction, ValidationError } from "./validate";
+import { parseGrant, parseInstrument, parseProfile, parseTransaction, ValidationError } from "./validate";
 
 /* ---------------------------------------------------------------------------
    Backup files
@@ -93,6 +93,16 @@ export function parseBackup(input: unknown): Store {
         price: override.price,
         updatedAt: typeof override.updatedAt === "string" ? override.updatedAt : new Date().toISOString(),
       });
+    }
+  }
+
+  // The name travels with a backup; a bad one is dropped rather than
+  // failing the whole import.
+  if (raw.profile) {
+    try {
+      store.profile = parseProfile(raw.profile);
+    } catch {
+      /* ignore */
     }
   }
 

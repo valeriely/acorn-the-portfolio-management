@@ -15,8 +15,9 @@ function greeting(hour: number) {
   return "Good evening";
 }
 
-export function OverviewPage({ name }: { name: string | null }) {
-  const { error } = usePortfolio();
+export function OverviewPage() {
+  const { error, store } = usePortfolio();
+  const name = store?.profile?.name ?? null;
   const { openNew } = useTransactionDialog();
   // Worked out in the browser, so it follows your clock, not the server's.
   const [hello, setHello] = useState("Hello");

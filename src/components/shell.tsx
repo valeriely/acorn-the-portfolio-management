@@ -2,27 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { BackupControls } from "./backup-controls";
 import { usePortfolio } from "./data-context";
+import { EditNameDialog, WelcomeScreen } from "./welcome";
 import { useTransactionDialog } from "./transactions/transaction-dialog";
-import { Close, Menu, Plus, Refresh } from "./ui/icons";
+import {
+  ChevronLeft,
+  Close,
+  Menu,
+  NavAnalysis,
+  NavDividends,
+  NavEquity,
+  NavHoldings,
+  NavOverview,
+  NavTransactions,
+  Plus,
+  Refresh,
+} from "./ui/icons";
 import { timeOfDay } from "@/lib/format";
 
 const NAV = [
   {
     heading: "Portfolio",
     items: [
-      { href: "/", label: "Overview" },
-      { href: "/holdings", label: "Holdings" },
-      { href: "/equity", label: "Employer equity" },
+      { href: "/", label: "Overview", Icon: NavOverview },
+      { href: "/holdings", label: "Holdings", Icon: NavHoldings },
+      { href: "/analysis", label: "Analysis", Icon: NavAnalysis },
+      { href: "/equity", label: "Employer equity", Icon: NavEquity },
     ],
   },
   {
     heading: "Records",
     items: [
-      { href: "/transactions", label: "Transactions" },
-      { href: "/dividends", label: "Dividends" },
+      { href: "/transactions", label: "Transactions", Icon: NavTransactions },
+      { href: "/dividends", label: "Dividends", Icon: NavDividends },
     ],
   },
 ];
@@ -112,15 +126,44 @@ function MarketStatus() {
           <Refresh className={refreshing ? "animate-spin" : ""} />
         </button>
       </div>
-      <p className="mt-1.5 pl-[13px] text-[11px] text-ink-4">All values in SGD</p>
+      <p className="sidebar-optional mt-1.5 pl-[13px] text-[11px] text-ink-4">All values in SGD</p>
     </div>
   );
 }
 
+const COLLAPSE_KEY = "acorn:sidebar-collapsed";
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { store, loading } = usePortfolio();
+  const name = store?.profile?.name ?? null;
+  const [editingName, setEditingName] = useState(false);
   const { openNew } = useTransactionDialog();
   const [navOpen, setNavOpen] = useState(false);
+  // Desktop only: shrinks the sidebar to an icon strip. Remembered per browser.
+  const [collapsed, setCollapsed] = useState(false);
+  // Worked out in the browser so it follows your clock, not the server's.
+  const [today, setToday] = useState("");
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+    } catch {
+      /* storage unavailable: start expanded */
+    }
+    setToday(new Date().toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "short", year: "numeric" }));
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      try {
+        localStorage.setItem(COLLAPSE_KEY, prev ? "0" : "1");
+      } catch {
+        /* not remembered, still works */
+      }
+      return !prev;
+    });
+  };
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -129,6 +172,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setNavOpen(false);
   }, [pathname]);
+
+  // Design preview (development only): the welcome screen, saving nothing.
+  if (process.env.NODE_ENV === "development" && pathname === "/preview/welcome") {
+    return (
+      <Suspense>
+        <WelcomeScreen acorn={<PixelAcorn />} preview />
+      </Suspense>
+    );
+  }
+
+  // First visit: ask for a name before showing the dashboard.
+  if (!loading && store && !name) {
+    return (
+      <Suspense>
+        <WelcomeScreen acorn={<PixelAcorn />} />
+      </Suspense>
+    );
+  }
+
+  // The icon strip only applies on desktop; the phone drawer is always full.
+  const slim = collapsed && !navOpen;
+  const hideWhenSlim = slim ? "lg:hidden" : "";
 
   return (
     <div className="flex min-h-screen">
@@ -141,46 +206,85 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[218px] shrink-0 flex-col gap-6 border-r border-line bg-bg px-4 py-5 transition-transform duration-200 lg:sticky lg:top-0 lg:bottom-auto lg:left-auto lg:translate-x-0 ${
-          navOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`sidebar fixed inset-y-0 left-0 z-40 flex h-screen w-[264px] shrink-0 flex-col [&>*]:shrink-0 overflow-y-auto overflow-x-hidden border-r border-line px-4 sidebar-pad transition-[transform,width] duration-200 lg:sticky lg:top-0 lg:bottom-auto lg:left-auto lg:translate-x-0 ${
+          slim ? "lg:w-[76px] lg:px-3" : ""
+        } ${navOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
-        <div className="flex items-center justify-between">
-          <Wordmark />
+        {/* Brand and collapse */}
+        <div className={`flex items-center justify-between gap-2 ${slim ? "lg:flex-col lg:gap-4" : ""}`}>
+          <Link href="/" className="group flex min-w-0 items-center gap-3 px-1" title="Acorn">
+            <PixelAcorn />
+            <span className={`min-w-0 ${hideWhenSlim}`}>
+              <span className="block text-[15px] font-semibold tracking-[-0.02em] text-ink">Acorn</span>
+              <span className="block truncate text-[12px] text-[#8B8FA3]">Portfolio tracker</span>
+            </span>
+          </Link>
           <button
             type="button"
-            className="btn btn-ghost h-7 w-7 px-0 lg:hidden"
-            onClick={() => setNavOpen(false)}
-            aria-label="Close menu"
+            className="sidebar-square max-lg:!hidden"
+            onClick={toggleCollapsed}
+            aria-label={slim ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!slim}
+            title={slim ? "Expand sidebar" : "Collapse sidebar"}
           >
+            <ChevronLeft className={`transition-transform duration-200 ${slim ? "rotate-180" : ""}`} />
+          </button>
+          <button type="button" className="sidebar-square lg:!hidden" onClick={() => setNavOpen(false)} aria-label="Close menu">
             <Close />
           </button>
         </div>
 
-        <button type="button" className="btn btn-primary w-full" onClick={() => openNew()}>
+        {/* Greeting */}
+        <div className={`sidebar-greeting border-y border-line ${hideWhenSlim}`}>
+          <p className="sidebar-greeting__name font-semibold leading-[1.12] tracking-[-0.03em] text-ink">
+            Welcome back
+            {name && (
+              <>
+                ,{" "}
+                {/* The name itself is the way to change it: no extra icon to wrap. */}
+                <button
+                  type="button"
+                  onClick={() => setEditingName(true)}
+                  className="cursor-pointer rounded-[4px] underline decoration-transparent decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:decoration-ink-3 focus-visible:decoration-ink-3"
+                  aria-label={`${name}. Change your name`}
+                  title="Change your name"
+                >
+                  {name}
+                </button>
+              </>
+            )}
+          </p>
+          <p className="sidebar-optional mt-2 min-h-[18px] text-[12.5px] text-[#8B8FA3]">{today}</p>
+        </div>
+
+        <button
+          type="button"
+          className={`btn btn-primary sidebar-gap w-full ${slim ? "lg:h-11 lg:px-0" : ""}`}
+          onClick={() => openNew()}
+          title="New transaction"
+          aria-label="New transaction"
+        >
           <Plus />
-          New transaction
+          <span className={hideWhenSlim}>New transaction</span>
         </button>
 
-        <nav className="flex flex-1 flex-col gap-6">
+        <nav className="sidebar-gap sidebar-nav flex flex-1 flex-col" aria-label="Main">
           {NAV.map((group) => (
             <div key={group.heading}>
-              <p className="eyebrow mb-2 px-1">{group.heading}</p>
-              <ul className="flex flex-col gap-px">
-                {group.items.map((item) => {
-                  const active = isActive(item.href);
+              <p className={`sidebar-heading px-1 text-[13px] text-[#7E8296] ${hideWhenSlim}`}>{group.heading}</p>
+              <ul className="flex flex-col gap-1">
+                {group.items.map(({ href, label, Icon }) => {
+                  const active = isActive(href);
                   return (
-                    <li key={item.href}>
+                    <li key={href}>
                       <Link
-                        href={item.href}
+                        href={href}
                         aria-current={active ? "page" : undefined}
-                        className={`flex h-[29px] items-center rounded-[6px] px-2 text-[12.5px] transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
-                          active
-                            ? "bg-white/[0.055] font-medium text-ink"
-                            : "text-ink-2 hover:translate-x-0.5 hover:bg-white/[0.028] hover:text-ink"
-                        }`}
+                        title={slim ? label : undefined}
+                        className={`nav-item ${active ? "nav-item--active" : ""} ${slim ? "lg:justify-center lg:px-0" : ""}`}
                       >
-                        {item.label}
+                        <Icon />
+                        <span className={`truncate ${hideWhenSlim}`}>{label}</span>
                       </Link>
                     </li>
                   );
@@ -190,9 +294,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        <BackupControls />
-
-        <MarketStatus />
+        <div className={`sidebar-gap sidebar-footer flex flex-col ${hideWhenSlim}`}>
+          <BackupControls />
+          <MarketStatus />
+        </div>
+        <EditNameDialog open={editingName} onClose={() => setEditingName(false)} current={name ?? ""} />
       </aside>
 
       <main className="min-w-0 flex-1">

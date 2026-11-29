@@ -52,15 +52,21 @@ export function replaceStore(next: Store): Promise<{ savedCopy: string }> {
     const savedCopy = path.join("data", "backups", `before-import-${stamp}.json`);
     await fs.mkdir(path.join(DATA_DIR, "backups"), { recursive: true });
     await fs.writeFile(path.join(process.cwd(), savedCopy), JSON.stringify(store, null, 2));
-    Object.assign(store, next);
+    // Keep the current name if the backup doesn't carry one.
+    Object.assign(store, next, next.profile ? {} : store.profile ? { profile: store.profile } : {});
     return { savedCopy };
   });
 }
 
-export async function resetStore(): Promise<Store> {
-  const initial = JSON.parse(JSON.stringify(seed)) as Store;
-  await writeStore(initial);
-  return initial;
+/** Restores the sample portfolio. The user's name is kept. */
+export function resetStore(): Promise<Store> {
+  return mutateStore((store) => {
+    const profile = store.profile;
+    const initial = JSON.parse(JSON.stringify(seed)) as Store;
+    for (const key of Object.keys(store)) delete (store as unknown as Record<string, unknown>)[key];
+    Object.assign(store, initial, profile ? { profile } : {});
+    return store;
+  });
 }
 
 export function newId(prefix: string): string {

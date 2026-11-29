@@ -1,5 +1,6 @@
 "use client";
 
+import { InstrumentPicker } from "@/components/ui/instrument-picker";
 import { useEffect, useMemo, useState } from "react";
 import { useAction, usePortfolio } from "@/components/data-context";
 import { Field, FormDivider, FormGrid, FormSection } from "@/components/ui/form";
@@ -343,18 +344,12 @@ export function GrantDialog({
             />
           </Field>
           <Field label="Company">
-            <select
-              className="input"
+            <InstrumentPicker
+              instruments={instruments}
               value={form.instrumentId}
-              onChange={(e) => setForm((p) => ({ ...p, instrumentId: e.target.value }))}
-            >
-              <option value="">Select…</option>
-              {instruments.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.ticker} — {i.name}
-                </option>
-              ))}
-            </select>
+              onChange={(id) => setForm((p) => ({ ...p, instrumentId: id }))}
+              placeholder="Search company…"
+            />
           </Field>
           <Field label="Equity platform" hint="Optional. Where the grant is administered.">
             <input
