@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+docs
+Dockerfile
+docker-compose.yml
+
+# Never bake personal portfolio data or the price cache into an image.
+data
+.cache
