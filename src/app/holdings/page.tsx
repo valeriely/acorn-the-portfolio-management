@@ -1,197 +1,349 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AllocationBar } from "@/components/charts/allocation-bar";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { usePortfolio } from "@/components/data-context";
-import { HoldingsDetailTable } from "@/components/holdings/holdings-table";
+import { StockHoldingsTable } from "@/components/holdings/holdings-table";
 import { InstrumentDialog } from "@/components/holdings/instrument-dialog";
 import { useTransactionDialog } from "@/components/transactions/transaction-dialog";
+import { FilterPills } from "@/components/ui/filter-pills";
 import { Close, Search } from "@/components/ui/icons";
-import { Delta, EmptyState, PageHeader, PanelHeader, Skeleton, StatCell, StatRow } from "@/components/ui/primitives";
-import { money, shares as formatShares } from "@/lib/format";
+import { EmptyState, PageHeader, PrimaryAction, SecondaryAction, Skeleton, Ticker } from "@/components/ui/primitives";
+import { StackedBar } from "@/components/ui/stacked-bar";
+import { money, percent } from "@/lib/format";
+import {
+  barSegments,
+  colourIndex,
+  countryGroups,
+  currencySplit,
+  portfolioChange,
+  standouts,
+  weights,
+  type HoldingFigures,
+} from "@/lib/holdings-view";
+import { countryOf } from "@/lib/listing-country";
+
+const sgd = (v: number) => `S$${money(Math.abs(v), "SGD", { decimals: 0 })}`;
+const signed = (v: number) => `${v < 0 ? "−" : "+"}${sgd(v)}`;
+const signedPct = (fraction: number) => percent(fraction * 100, { sign: true, decimals: 1 });
+const segmentColour = (index: number | null) =>
+  index === null ? "var(--color-holding-other)" : `var(--color-holding-${index + 1})`;
 
 export default function HoldingsPage() {
+  // The country filter lives in the URL (?country=sg), which needs Suspense.
+  return (
+    <Suspense fallback={null}>
+      <StockHoldings />
+    </Suspense>
+  );
+}
+
+function StockHoldings() {
   const { snapshot, loading } = usePortfolio();
   const { openNew } = useTransactionDialog();
   const [instrumentDialog, setInstrumentDialog] = useState(false);
   const [query, setQuery] = useState("");
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
 
-  const holdings = snapshot?.holdings ?? [];
-  const totals = snapshot?.totals;
-
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return holdings;
-    return holdings.filter((h) =>
-      [h.instrument.ticker, h.instrument.name, h.instrument.exchange].join(" ").toLowerCase().includes(term),
-    );
-  }, [holdings, query]);
-
-  const slices = useMemo(
+  const holdings = useMemo(() => snapshot?.holdings ?? [], [snapshot]);
+  const figures: HoldingFigures[] = useMemo(
     () =>
       holdings.map((h) => ({
         id: h.instrument.id,
-        label: h.instrument.ticker,
-        sublabel: h.instrument.exchange,
-        value: h.marketValueSGD,
+        ticker: h.instrument.ticker,
+        exchange: h.instrument.exchange,
+        currency: h.instrument.currency,
+        worth: h.marketValueSGD,
+        paid: h.costSGD,
       })),
     [holdings],
   );
 
-  const currencies = useMemo(() => {
-    const byCurrency = new Map<string, number>();
-    for (const holding of holdings) {
-      byCurrency.set(
-        holding.instrument.currency,
-        (byCurrency.get(holding.instrument.currency) ?? 0) + holding.marketValueSGD,
-      );
-    }
-    return [...byCurrency.entries()].sort((a, b) => b[1] - a[1]);
-  }, [holdings]);
+  const summary = useMemo(
+    () => ({
+      totals: portfolioChange(figures),
+      stand: standouts(figures),
+      currencies: currencySplit(figures),
+      countries: countryGroups(figures),
+      segments: barSegments(figures),
+      colours: colourIndex(figures),
+      weights: weights(figures),
+    }),
+    [figures],
+  );
+
+  // An unknown or stale ?country= falls back to everything.
+  const requested = params.get("country") ?? "all";
+  const country = summary.countries.some((c) => c.code === requested) ? requested : "all";
+  const setCountry = useCallback(
+    (next: string) => {
+      const search = new URLSearchParams(params.toString());
+      if (next === "all") search.delete("country");
+      else search.set("country", next);
+      const qs = search.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [params, pathname, router],
+  );
+
+  // The filter and the search work together; the cards above always show everything.
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return holdings.filter(
+      (h) =>
+        (country === "all" || countryOf(h.instrument.exchange).code === country) &&
+        (!term || [h.instrument.ticker, h.instrument.name, h.instrument.exchange].join(" ").toLowerCase().includes(term)),
+    );
+  }, [holdings, country, query]);
+
+  const clearFilters = () => {
+    setQuery("");
+    setCountry("all");
+  };
+
+  const n = holdings.length;
 
   return (
     <div>
       <PageHeader
-        title="Holdings"
-        description="Every stock and ETF you own, in detail. Open one for its full purchase history."
+        title="Stock holdings"
+        description={
+          loading || !snapshot
+            ? "Here's how your stocks and ETFs are doing."
+            : `Here's how your ${n} stocks and ETFs are doing.`
+        }
         actions={
           <>
-            <button type="button" className="btn" onClick={() => setInstrumentDialog(true)}>
-              Add instrument
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => openNew({ type: "BUY" })}>
-              New transaction
-            </button>
+            <SecondaryAction onClick={() => setInstrumentDialog(true)}>Add instrument</SecondaryAction>
+            <PrimaryAction onClick={() => openNew({ type: "BUY" })}>Add transaction</PrimaryAction>
           </>
         }
       />
 
-      <div className="flex flex-col gap-4">
-        {loading || !totals ? (
-          <StatRow columns={4}>
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="p-5">
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="mt-3 h-5 w-28" />
-              </div>
-            ))}
-          </StatRow>
-        ) : (
-          <StatRow columns={4}>
-            <StatCell
-              className="p-5"
-              label="Market value"
-              value={`S$ ${money(totals.marketValueSGD, "SGD")}`}
-              hint={`${holdings.length} holdings`}
-            />
-            <StatCell
-              className="p-5"
-              label="Cost basis"
-              value={`S$ ${money(totals.costSGD, "SGD")}`}
-              hint="What the positions cost, converted to SGD"
-            />
-            <div className="p-5">
-              <p className="eyebrow">Unrealised P/L</p>
-              <p className="mt-2">
-                <Delta value={totals.unrealizedSGD} size="lg" />
-              </p>
-              <p className="mt-1.5">
-                <Delta value={totals.unrealizedPct} kind="percent" />
-              </p>
-            </div>
-            <div className="p-5">
-              <p className="eyebrow">Currency exposure</p>
-              <ul className="mt-2.5 flex flex-col gap-1">
-                {currencies.map(([currency, value]) => (
-                  <li key={currency} className="flex items-baseline justify-between gap-3">
-                    <span className="text-[12px] text-ink-2">{currency}</span>
-                    <span className="tnum text-[12px] text-ink-3">
-                      {((value / totals.marketValueSGD) * 100).toFixed(1)}%
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </StatRow>
-        )}
-
-        {holdings.length > 0 && (
-          <section className="panel p-5">
-            <PanelHeader
-              title="Allocation"
-              description="Share of market value by position, in SGD."
-              className="mb-4"
-            />
-            <AllocationBar slices={slices} />
+      {loading || !snapshot ? (
+        <div className="flex flex-col gap-6">
+          <section className="panel rounded-2xl p-6">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="mt-4 h-10 w-64" />
+            <Skeleton className="mt-3 h-6 w-80" />
           </section>
-        )}
-
-        {holdings.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative w-full sm:w-[280px]">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">
-                <Search />
-              </span>
-              <input
-                className="input pl-8"
-                placeholder="Search ticker, name or exchange"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </div>
-            {query && (
-              <button type="button" className="btn btn-ghost" onClick={() => setQuery("")}>
-                <Close />
-                Clear
-              </button>
-            )}
-            <p className="ml-auto text-[11.5px] text-ink-4">
-              {filtered.length} of {holdings.length} holding{holdings.length === 1 ? "" : "s"}
-            </p>
-          </div>
-        )}
-
-        <section className="panel" aria-label="All holdings">
-          {loading ? (
-            <div className="flex flex-col gap-3 p-5">
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <Skeleton key={i} className="h-5 w-full" />
-              ))}
-            </div>
-          ) : holdings.length === 0 ? (
-            <EmptyState
-              title="No holdings yet"
-              description="Add an instrument, then record a purchase. Quantities, average cost and profit are worked out from your transactions."
-              action={
-                <button type="button" className="btn btn-primary" onClick={() => openNew({ type: "BUY" })}>
-                  Record a purchase
-                </button>
-              }
-            />
-          ) : filtered.length === 0 ? (
-            <EmptyState
-              title="Nothing matches that search"
-              description="Try a different ticker, name or exchange."
-              action={
-                <button type="button" className="btn" onClick={() => setQuery("")}>
-                  Clear search
-                </button>
-              }
-            />
-          ) : (
-            <HoldingsDetailTable holdings={filtered} />
-          )}
+          <section className="panel rounded-2xl p-6">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="mt-4 h-4 w-full" />
+          </section>
+        </div>
+      ) : n === 0 ? (
+        <section className="panel rounded-2xl">
+          <EmptyState
+            title="You don't have any stocks or ETFs yet."
+            description="Add one, then record what you bought. Everything on this page is worked out from that."
+            action={
+              <PrimaryAction onClick={() => setInstrumentDialog(true)}>Add instrument</PrimaryAction>
+            }
+          />
         </section>
+      ) : (
+        <div className="flex flex-col gap-6">
+          <HowYoureDoing summary={summary} />
+          <WhatYouOwn summary={summary} />
 
-        {holdings.length > 0 && (
-          <p className="px-1 text-[11.5px] text-ink-4">
-            Total shares tracked: {formatShares(holdings.reduce((sum, h) => sum + h.quantity, 0))} across{" "}
-            {holdings.length} holding{holdings.length === 1 ? "" : "s"}.
-          </p>
-        )}
-      </div>
+          <section aria-labelledby="all-holdings">
+            <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+              <h2 id="all-holdings" className="text-[17px] font-semibold text-ink">
+                All holdings · {n}
+              </h2>
+              <FilterPills
+                label="Show holdings listed in"
+                value={country}
+                onChange={setCountry}
+                options={[
+                  { key: "all", label: "All", count: n },
+                  ...summary.countries.map((c) => ({ key: c.code, label: c.name, count: c.count })),
+                ]}
+              />
+              <div className="relative w-full sm:ml-auto sm:w-[260px]">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">
+                  <Search />
+                </span>
+                <input
+                  className="input pl-8 pr-9 max-sm:h-11"
+                  placeholder="Search ticker, name or exchange"
+                  aria-label="Search holdings"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-3 hover:text-ink"
+                  >
+                    <Close />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="panel overflow-hidden rounded-2xl">
+              {filtered.length === 0 ? (
+                <p className="px-5 py-12 text-center text-[13px] text-ink-2" role="status">
+                  No holdings match.{" "}
+                  <button type="button" onClick={clearFilters} className="font-medium text-accent hover:underline">
+                    Clear filters
+                  </button>
+                </p>
+              ) : (
+                <StockHoldingsTable
+                  // A new filter starts the list from the top again.
+                  key={`${country}|${query}`}
+                  holdings={filtered}
+                  colours={summary.colours}
+                  weights={summary.weights}
+                />
+              )}
+            </div>
+          </section>
+        </div>
+      )}
 
       <InstrumentDialog open={instrumentDialog} onClose={() => setInstrumentDialog(false)} />
     </div>
+  );
+}
+
+type Summary = {
+  totals: ReturnType<typeof portfolioChange>;
+  stand: ReturnType<typeof standouts>;
+  currencies: ReturnType<typeof currencySplit>;
+  segments: ReturnType<typeof barSegments>;
+};
+
+/* --------------------------- How you're doing --------------------------- */
+
+function HowYoureDoing({ summary }: { summary: Summary }) {
+  const { totals, stand } = summary;
+  const flat = Math.abs(totals.change) < 0.5;
+  const pill = flat ? "bg-white/[0.06] text-ink-2" : totals.change > 0 ? "bg-pos/15 text-pos" : "bg-neg/15 text-neg";
+  return (
+    <section className="panel rounded-2xl p-6" aria-labelledby="how-doing">
+      <h2 id="how-doing" className="text-[15px] font-semibold text-ink">
+        How you&rsquo;re doing
+      </h2>
+      {/* Two rows on one grid, so each standout sits under a headline figure. */}
+      <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-3">
+        <BigFigure label="Worth now" value={sgd(totals.worth)} />
+        <BigFigure label="You paid" value={sgd(totals.paid)} />
+        <BigFigure
+          label="Up or down"
+          value={flat ? sgd(0) : signed(totals.change)}
+          tone={flat ? "text-ink" : totals.change > 0 ? "text-pos" : "text-neg"}
+          extra={
+            totals.changePct !== null && (
+              <span className={`tnum rounded-full px-2.5 py-0.5 text-[13px] font-medium ${pill}`}>
+                {signedPct(totals.changePct)}
+              </span>
+            )
+          }
+        />
+      </div>
+
+      <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 border-t border-line pt-5 sm:grid-cols-3">
+        {stand.best && (
+          <Standout label="Doing best" ticker={stand.best.holding.ticker}>
+            <span className={stand.best.pct >= 0 ? "text-pos" : "text-neg"}>{signedPct(stand.best.pct)}</span>
+          </Standout>
+        )}
+        {stand.worst && (
+          <Standout label="Doing worst" ticker={stand.worst.holding.ticker}>
+            <span className={stand.worst.pct >= 0 ? "text-pos" : "text-neg"}>{signedPct(stand.worst.pct)}</span>
+          </Standout>
+        )}
+        {stand.biggest && (
+          <Standout label="Biggest holding" ticker={stand.biggest.holding.ticker}>
+            <span className="text-ink">{percent(stand.biggest.share * 100, { decimals: 0 })} of total</span>
+          </Standout>
+        )}
+      </dl>
+    </section>
+  );
+}
+
+function BigFigure({
+  label,
+  value,
+  tone = "text-ink",
+  extra,
+}: {
+  label: string;
+  value: string;
+  tone?: string;
+  /** Shown beside the number, e.g. the % change. */
+  extra?: ReactNode;
+}) {
+  return (
+    <div>
+      <p className="text-[13px] text-ink-2">{label}</p>
+      <p className="mt-1 flex items-center gap-2.5">
+        <span className={`tnum text-[40px] font-semibold leading-none tracking-[-0.035em] max-sm:text-[34px] ${tone}`}>
+          {value}
+        </span>
+        {extra}
+      </p>
+    </div>
+  );
+}
+
+function Standout({ label, ticker, children }: { label: string; ticker: string; children: ReactNode }) {
+  // Laid out like the figures above: the label, then the answer.
+  return (
+    <div className="min-w-0">
+      <dt className="text-[13px] text-ink-2">{label}</dt>
+      <dd className="tnum mt-1.5 flex items-center gap-2.5 text-[15px] font-medium">
+        <Ticker symbol={ticker} />
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+/* ------------------------------ What you own ------------------------------ */
+
+function WhatYouOwn({ summary }: { summary: Summary }) {
+  const { currencies, segments } = summary;
+  const currencyLine = currencies
+    .map((c) => `${percent(c.share * 100, { decimals: 0 })} in ${c.name}`)
+    .join(" · ");
+  return (
+    <section className="panel rounded-2xl p-6" aria-labelledby="what-you-own">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="what-you-own" className="text-[15px] font-semibold text-ink">
+          What you own
+        </h2>
+        <p className="text-[13px] text-ink-2">{currencyLine}</p>
+      </div>
+      <div className="mt-4">
+        <StackedBar
+          label="What you own, by worth"
+          segments={segments.map((s) => ({
+            id: s.id,
+            value: s.worth,
+            color: segmentColour(s.colour),
+            label: `${s.label} · ${sgd(s.worth)} · ${percent(s.share * 100, { decimals: 0 })}`,
+          }))}
+        />
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-ink-2">
+        {segments.map((s) => (
+          <li key={s.id} className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: segmentColour(s.colour) }} aria-hidden="true" />
+            <span className="text-ink">{s.label}</span>
+            <span className="tnum">{percent(s.share * 100, { decimals: 0 })}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

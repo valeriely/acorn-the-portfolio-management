@@ -142,6 +142,13 @@ export const NavDividends = navIcon(
   </>,
 );
 
+export const NavBonds = navIcon(
+  <>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+    <path d="M3.5 9.5h17M7.5 14h4M15 14h1.5" />
+  </>,
+);
+
 export const ChevronLeft = ({ className = "" }: Props) => (
   <svg viewBox="0 0 16 16" width="16" height="16" fill="none" className={`${base} ${className}`} aria-hidden="true">
     <path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

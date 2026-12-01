@@ -1,3 +1,7 @@
+import type { Bond } from "./bonds";
+import type { DividendGoal } from "./dividend-income";
+
+export type { Bond, DividendGoal };
 /* ---------------------------------------------------------------------------
    Domain model
    ---------------------------------------------------------------------------
@@ -119,6 +123,12 @@ export interface Store {
   profile?: Profile;
   /** Fund types the user defined themselves, keyed "custom:<name>". */
   customFunds?: Record<string, CustomFund>;
+  /** Bonds held. Inputs only; every figure is derived in lib/bonds.ts. */
+  bonds?: Bond[];
+  /** What dividend income the user is working toward. */
+  dividendGoal?: DividendGoal;
+  /** Public payouts the user said weren't theirs ("Not mine"): `${instrumentId}|${date}`. */
+  dismissedPayouts?: string[];
 }
 
 /* ------------------------------- market data ------------------------------ */

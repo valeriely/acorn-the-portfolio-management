@@ -89,16 +89,20 @@ export function AllocationBar({
         ))}
       </div>
 
-      <ul className="mt-4 grid grid-cols-2 gap-x-6">
+      <ul className="mt-4 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
         {segments.map((segment, index) => (
           <li
             key={segment.id}
             onMouseEnter={() => setActive(segment.id)}
             onMouseLeave={() => setActive(null)}
             className={`flex items-baseline justify-between gap-3 py-[7px] ${
-              // The rule under a two-column list belongs to every row but the
-              // last, which is not simply the last one or two list items.
-              index >= lastRowStart ? "" : "border-b border-line-faint"
+              // One column on phones (rule under all but the last item); two from
+              // `sm` up, where the last row may hold one or two items.
+              index === segments.length - 1
+                ? ""
+                : index >= lastRowStart
+                  ? "border-b border-line-faint sm:border-b-0"
+                  : "border-b border-line-faint"
             }`}
           >
             <span className="flex min-w-0 items-baseline gap-2">

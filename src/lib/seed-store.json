@@ -498,6 +498,317 @@
       "grantId": "g2",
       "note": "Share-settled tax withholding (33%).",
       "createdAt": "2026-04-15T09:33:00.000Z"
+    },
+    {
+      "id": "tx_034",
+      "type": "RSU_VEST",
+      "date": "2024-12-15",
+      "instrumentId": "MSFT",
+      "quantity": 20,
+      "price": 447.27,
+      "currency": "USD",
+      "fxRate": 1.349,
+      "fee": 0,
+      "grantId": "g3",
+      "createdAt": "2024-12-15T10:34:00.000Z"
+    },
+    {
+      "id": "tx_035",
+      "type": "TAX_WITHHOLDING",
+      "date": "2024-12-15",
+      "instrumentId": "MSFT",
+      "quantity": 7,
+      "price": 447.27,
+      "currency": "USD",
+      "fxRate": 1.349,
+      "fee": 0,
+      "grantId": "g3",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2024-12-15T10:35:00.000Z"
+    },
+    {
+      "id": "tx_036",
+      "type": "RSU_VEST",
+      "date": "2025-03-15",
+      "instrumentId": "MSFT",
+      "quantity": 20,
+      "price": 388.56,
+      "currency": "USD",
+      "fxRate": 1.335,
+      "fee": 0,
+      "grantId": "g3",
+      "createdAt": "2025-03-15T10:36:00.000Z"
+    },
+    {
+      "id": "tx_037",
+      "type": "TAX_WITHHOLDING",
+      "date": "2025-03-15",
+      "instrumentId": "MSFT",
+      "quantity": 7,
+      "price": 388.56,
+      "currency": "USD",
+      "fxRate": 1.335,
+      "fee": 0,
+      "grantId": "g3",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2025-03-15T10:37:00.000Z"
+    },
+    {
+      "id": "tx_038",
+      "type": "RSU_VEST",
+      "date": "2025-06-15",
+      "instrumentId": "MSFT",
+      "quantity": 20,
+      "price": 474.96,
+      "currency": "USD",
+      "fxRate": 1.283,
+      "fee": 0,
+      "grantId": "g3",
+      "createdAt": "2025-06-15T10:38:00.000Z"
+    },
+    {
+      "id": "tx_039",
+      "type": "TAX_WITHHOLDING",
+      "date": "2025-06-15",
+      "instrumentId": "MSFT",
+      "quantity": 7,
+      "price": 474.96,
+      "currency": "USD",
+      "fxRate": 1.283,
+      "fee": 0,
+      "grantId": "g3",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2025-06-15T10:39:00.000Z"
+    },
+    {
+      "id": "tx_040",
+      "type": "RSU_VEST",
+      "date": "2025-09-15",
+      "instrumentId": "MSFT",
+      "quantity": 20,
+      "price": 515.36,
+      "currency": "USD",
+      "fxRate": 1.281,
+      "fee": 0,
+      "grantId": "g3",
+      "createdAt": "2025-09-15T10:40:00.000Z"
+    },
+    {
+      "id": "tx_041",
+      "type": "TAX_WITHHOLDING",
+      "date": "2025-09-15",
+      "instrumentId": "MSFT",
+      "quantity": 7,
+      "price": 515.36,
+      "currency": "USD",
+      "fxRate": 1.281,
+      "fee": 0,
+      "grantId": "g3",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2025-09-15T10:41:00.000Z"
+    },
+    {
+      "id": "tx_042",
+      "type": "RSU_VEST",
+      "date": "2025-12-15",
+      "instrumentId": "MSFT",
+      "quantity": 20,
+      "price": 476.39,
+      "currency": "USD",
+      "fxRate": 1.292,
+      "fee": 0,
+      "grantId": "g3",
+      "createdAt": "2025-12-15T10:42:00.000Z"
+    },
+    {
+      "id": "tx_043",
+      "type": "TAX_WITHHOLDING",
+      "date": "2025-12-15",
+      "instrumentId": "MSFT",
+      "quantity": 7,
+      "price": 476.39,
+      "currency": "USD",
+      "fxRate": 1.292,
+      "fee": 0,
+      "grantId": "g3",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2025-12-15T10:43:00.000Z"
+    },
+    {
+      "id": "tx_044",
+      "type": "RSU_VEST",
+      "date": "2026-03-15",
+      "instrumentId": "MSFT",
+      "quantity": 20,
+      "price": 398.55,
+      "currency": "USD",
+      "fxRate": 1.281,
+      "fee": 0,
+      "grantId": "g3",
+      "createdAt": "2026-03-15T10:44:00.000Z"
+    },
+    {
+      "id": "tx_045",
+      "type": "TAX_WITHHOLDING",
+      "date": "2026-03-15",
+      "instrumentId": "MSFT",
+      "quantity": 7,
+      "price": 398.55,
+      "currency": "USD",
+      "fxRate": 1.281,
+      "fee": 0,
+      "grantId": "g3",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2026-03-15T10:45:00.000Z"
+    },
+    {
+      "id": "tx_046",
+      "type": "RSU_VEST",
+      "date": "2026-06-15",
+      "instrumentId": "MSFT",
+      "quantity": 20,
+      "price": 452.1,
+      "currency": "USD",
+      "fxRate": 1.272,
+      "fee": 0,
+      "grantId": "g3",
+      "createdAt": "2026-06-15T10:46:00.000Z"
+    },
+    {
+      "id": "tx_047",
+      "type": "TAX_WITHHOLDING",
+      "date": "2026-06-15",
+      "instrumentId": "MSFT",
+      "quantity": 7,
+      "price": 452.1,
+      "currency": "USD",
+      "fxRate": 1.272,
+      "fee": 0,
+      "grantId": "g3",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2026-06-15T10:47:00.000Z"
+    },
+    {
+      "id": "tx_048",
+      "type": "RSU_VEST",
+      "date": "2023-09-15",
+      "instrumentId": "TSLA",
+      "quantity": 40,
+      "price": 274.39,
+      "currency": "USD",
+      "fxRate": 1.362,
+      "fee": 0,
+      "grantId": "g4",
+      "createdAt": "2023-09-15T10:48:00.000Z"
+    },
+    {
+      "id": "tx_049",
+      "type": "TAX_WITHHOLDING",
+      "date": "2023-09-15",
+      "instrumentId": "TSLA",
+      "quantity": 13,
+      "price": 274.39,
+      "currency": "USD",
+      "fxRate": 1.362,
+      "fee": 0,
+      "grantId": "g4",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2023-09-15T10:49:00.000Z"
+    },
+    {
+      "id": "tx_050",
+      "type": "RSU_VEST",
+      "date": "2024-09-15",
+      "instrumentId": "TSLA",
+      "quantity": 40,
+      "price": 230.04,
+      "currency": "USD",
+      "fxRate": 1.298,
+      "fee": 0,
+      "grantId": "g4",
+      "createdAt": "2024-09-15T10:50:00.000Z"
+    },
+    {
+      "id": "tx_051",
+      "type": "TAX_WITHHOLDING",
+      "date": "2024-09-15",
+      "instrumentId": "TSLA",
+      "quantity": 13,
+      "price": 230.04,
+      "currency": "USD",
+      "fxRate": 1.298,
+      "fee": 0,
+      "grantId": "g4",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2024-09-15T10:51:00.000Z"
+    },
+    {
+      "id": "tx_052",
+      "type": "RSU_VEST",
+      "date": "2025-09-15",
+      "instrumentId": "TSLA",
+      "quantity": 40,
+      "price": 410.04,
+      "currency": "USD",
+      "fxRate": 1.281,
+      "fee": 0,
+      "grantId": "g4",
+      "createdAt": "2025-09-15T10:52:00.000Z"
+    },
+    {
+      "id": "tx_053",
+      "type": "TAX_WITHHOLDING",
+      "date": "2025-09-15",
+      "instrumentId": "TSLA",
+      "quantity": 13,
+      "price": 410.04,
+      "currency": "USD",
+      "fxRate": 1.281,
+      "fee": 0,
+      "grantId": "g4",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2025-09-15T10:53:00.000Z"
+    },
+    {
+      "id": "tx_054",
+      "type": "SELL",
+      "date": "2025-10-20",
+      "instrumentId": "TSLA",
+      "quantity": 81,
+      "price": 438.97,
+      "currency": "USD",
+      "fxRate": 1.294,
+      "fee": 1,
+      "grantId": "g4",
+      "note": "Sold the vested shares from my old employer.",
+      "createdAt": "2025-10-20T10:54:00.000Z"
+    },
+    {
+      "id": "tx_055",
+      "type": "RSU_VEST",
+      "date": "2026-09-15",
+      "instrumentId": "TSLA",
+      "quantity": 40,
+      "price": 352.8,
+      "currency": "USD",
+      "fxRate": 1.268,
+      "fee": 0,
+      "grantId": "g4",
+      "createdAt": "2026-09-15T10:55:00.000Z"
+    },
+    {
+      "id": "tx_056",
+      "type": "TAX_WITHHOLDING",
+      "date": "2026-09-15",
+      "instrumentId": "TSLA",
+      "quantity": 13,
+      "price": 352.8,
+      "currency": "USD",
+      "fxRate": 1.268,
+      "fee": 0,
+      "grantId": "g4",
+      "note": "Share-settled tax withholding (33%).",
+      "createdAt": "2026-09-15T10:56:00.000Z"
     }
   ],
   "grants": [
@@ -558,7 +869,230 @@
       ],
       "note": "Annual refresh grant. 4-year vest, 25% annually.",
       "platform": "E*TRADE"
+    },
+    {
+      "id": "g3",
+      "label": "RSU-2024-1215",
+      "instrumentId": "MSFT",
+      "grantDate": "2024-09-02",
+      "sharesGranted": 240,
+      "currency": "USD",
+      "grantPrice": 409.44,
+      "vestingSchedule": [
+        {
+          "date": "2024-12-15",
+          "shares": 20
+        },
+        {
+          "date": "2025-03-15",
+          "shares": 20
+        },
+        {
+          "date": "2025-06-15",
+          "shares": 20
+        },
+        {
+          "date": "2025-09-15",
+          "shares": 20
+        },
+        {
+          "date": "2025-12-15",
+          "shares": 20
+        },
+        {
+          "date": "2026-03-15",
+          "shares": 20
+        },
+        {
+          "date": "2026-06-15",
+          "shares": 20
+        },
+        {
+          "date": "2026-09-15",
+          "shares": 20
+        },
+        {
+          "date": "2026-12-15",
+          "shares": 20
+        },
+        {
+          "date": "2027-03-15",
+          "shares": 20
+        },
+        {
+          "date": "2027-06-15",
+          "shares": 20
+        },
+        {
+          "date": "2027-09-15",
+          "shares": 20
+        }
+      ],
+      "note": "Promotion award. 3-year vest, quarterly.",
+      "platform": "E*TRADE"
+    },
+    {
+      "id": "g4",
+      "label": "RSU-2022-0915",
+      "instrumentId": "TSLA",
+      "grantDate": "2022-09-15",
+      "sharesGranted": 160,
+      "currency": "USD",
+      "grantPrice": 303.35,
+      "vestingSchedule": [
+        {
+          "date": "2023-09-15",
+          "shares": 40
+        },
+        {
+          "date": "2024-09-15",
+          "shares": 40
+        },
+        {
+          "date": "2025-09-15",
+          "shares": 40
+        },
+        {
+          "date": "2026-09-15",
+          "shares": 40
+        }
+      ],
+      "note": "From a previous employer. 4-year vest, 25% annually.",
+      "platform": "Shareworks"
+    },
+    {
+      "id": "g5",
+      "label": "RSU-2026-0415",
+      "instrumentId": "MSFT",
+      "grantDate": "2026-04-15",
+      "sharesGranted": 400,
+      "currency": "USD",
+      "grantPrice": 411.22,
+      "vestingSchedule": [
+        {
+          "date": "2027-04-15",
+          "shares": 100
+        },
+        {
+          "date": "2028-04-15",
+          "shares": 100
+        },
+        {
+          "date": "2029-04-15",
+          "shares": 100
+        },
+        {
+          "date": "2030-04-15",
+          "shares": 100
+        }
+      ],
+      "note": "Annual refresh grant. 4-year vest, 25% annually.",
+      "platform": "E*TRADE"
     }
   ],
-  "priceOverrides": []
+  "priceOverrides": [],
+  "bonds": [
+    {
+      "id": "bond_hdb27",
+      "code": "HDB-27",
+      "issuer": "HDB",
+      "currency": "SGD",
+      "quantity": 10,
+      "couponRate": 0.028,
+      "pricePaid": 997.5,
+      "maturityDate": "2027-06-12",
+      "couponFrequency": 2,
+      "denomination": 1000,
+      "purchaseDate": "2024-06-12",
+      "isin": null,
+      "callable": null,
+      "nextCallDate": null,
+      "lookupSource": null
+    },
+    {
+      "id": "bond_ste28",
+      "code": "STE-28",
+      "issuer": "ST Engineering",
+      "currency": "SGD",
+      "quantity": 10,
+      "couponRate": 0.035,
+      "pricePaid": 1003,
+      "maturityDate": "2028-05-10",
+      "couponFrequency": 2,
+      "denomination": 1000,
+      "purchaseDate": "2023-05-10",
+      "isin": null,
+      "callable": null,
+      "nextCallDate": null,
+      "lookupSource": null
+    },
+    {
+      "id": "bond_sgs29",
+      "code": "SGS-29",
+      "issuer": "Singapore Govt",
+      "currency": "SGD",
+      "quantity": 15,
+      "couponRate": 0.03,
+      "pricePaid": 994,
+      "maturityDate": "2029-09-01",
+      "couponFrequency": 2,
+      "denomination": 1000,
+      "purchaseDate": "2024-09-02",
+      "isin": null,
+      "callable": null,
+      "nextCallDate": null,
+      "lookupSource": null
+    },
+    {
+      "id": "bond_ust30",
+      "code": "UST-30",
+      "issuer": "US Treasury",
+      "currency": "USD",
+      "quantity": 20,
+      "couponRate": 0.0425,
+      "pricePaid": 1012,
+      "maturityDate": "2030-11-15",
+      "couponFrequency": 2,
+      "denomination": 1000,
+      "purchaseDate": "2025-01-15",
+      "isin": null,
+      "callable": null,
+      "nextCallDate": null,
+      "lookupSource": null
+    },
+    {
+      "id": "bond_capl31",
+      "code": "CAPL-31",
+      "issuer": "CapitaLand",
+      "currency": "SGD",
+      "quantity": 12,
+      "couponRate": 0.039,
+      "pricePaid": 981,
+      "maturityDate": "2031-03-20",
+      "couponFrequency": 2,
+      "denomination": 1000,
+      "purchaseDate": "2025-03-20",
+      "isin": null,
+      "callable": null,
+      "nextCallDate": null,
+      "lookupSource": null
+    },
+    {
+      "id": "bond_tmsk33",
+      "code": "TMSK-33",
+      "issuer": "Temasek",
+      "currency": "SGD",
+      "quantity": 8,
+      "couponRate": 0.041,
+      "pricePaid": 1026,
+      "maturityDate": "2033-08-01",
+      "couponFrequency": 2,
+      "denomination": 1000,
+      "purchaseDate": "2023-08-01",
+      "isin": null,
+      "callable": null,
+      "nextCallDate": null,
+      "lookupSource": null
+    }
+  ]
 }

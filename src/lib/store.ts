@@ -1,5 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { todayIso, withBondDefaults } from "./bonds";
 import { baseDir, DEMO, DEMO_RESET_MS } from "./demo";
 import type { Store } from "./types";
 import seed from "./seed-store.json";
@@ -19,6 +20,25 @@ function fresh(): Store {
 }
 
 async function ensureStore(): Promise<Store> {
+  const store = await loadStore();
+  // Stores from before bonds existed get the sample bonds once. After that
+  // the key is present, so deleting every bond stays deleted. Done outside
+  // loadStore's catch, so a failed write here can never reset the store.
+  if (!Array.isArray(store.bonds)) {
+    store.bonds = fresh().bonds ?? [];
+    await writeStore(store);
+  }
+  // Bonds saved before denomination, purchase date and ISIN existed:
+  // denomination 1,000, bought today, the rest unknown. Once.
+  if (store.bonds.some((b) => b.denomination === undefined || b.purchaseDate === undefined)) {
+    const today = todayIso();
+    store.bonds = store.bonds.map((b) => withBondDefaults(b, today));
+    await writeStore(store);
+  }
+  return store;
+}
+
+async function loadStore(): Promise<Store> {
   try {
     // Demo mode: back to the sample portfolio once the data is an hour old.
     if (DEMO) {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { currencySymbol, money, percent } from "@/lib/format";
+import { Plus } from "./icons";
 
 /* --------------------------------- surfaces -------------------------------- */
 
@@ -39,24 +40,54 @@ export function PanelHeader({
 
 export function PageHeader({
   title,
+  titleAside,
   description,
   actions,
   meta,
+  className = "mb-6",
 }: {
-  title: string;
-  description?: string;
+  title: ReactNode;
+  /** Beside the title, e.g. a view switch (Bonds, Insights). */
+  titleAside?: ReactNode;
+  description?: ReactNode;
+  /** On the right, level with the description. Use PrimaryAction / SecondaryAction. */
   actions?: ReactNode;
   meta?: ReactNode;
+  className?: string;
 }) {
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-5">
+    // The Employer equity header is the standard every page follows.
+    <header className={`flex flex-wrap items-end justify-between gap-4 ${className}`}>
       <div className="min-w-0">
-        <h1 className="text-[21px] font-semibold tracking-[-0.03em] text-ink">{title}</h1>
-        {description && <p className="description mt-1.5 max-w-[62ch]">{description}</p>}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <h1 className="text-[30px] font-semibold tracking-[-0.03em] text-ink">{title}</h1>
+          {titleAside}
+        </div>
+        {/* One short sentence, kept on one line where there's room. */}
+        {description && <p className="description mt-1.5">{description}</p>}
         {meta && <div className="mt-3">{meta}</div>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
+  );
+}
+
+/** A page's main action: "+ Add transaction". Same look on every page. */
+export function PrimaryAction({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" className="btn btn-primary max-sm:h-11" onClick={onClick}>
+      <Plus />
+      {children}
+    </button>
+  );
+}
+
+/** A page's second action, beside the primary one: outlined, no icon. */
+export function SecondaryAction({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" className="btn max-sm:h-11" onClick={onClick}>
+      {children}
+    </button>
   );
 }
 
@@ -142,7 +173,49 @@ export function StatCell({
   );
 }
 
+/* ----------------------- page sections (Employer equity style) ----------------------- */
+
+/** A heading above a group of panels: "Still vesting · 3 grants". */
+export function SectionHeading({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-[17px] font-semibold text-ink">{children}</h2>
+      {action}
+    </div>
+  );
+}
+
+/** A headline figure in a summary panel: colour key, label, value, note. */
+export function SummaryStat({
+  label,
+  value,
+  note,
+  color,
+}: {
+  label: string;
+  value: ReactNode;
+  note?: ReactNode;
+  /** The matching segment's colour, when the panel has a bar. */
+  color?: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="flex items-center gap-2 text-[13px] text-ink-2">
+        {color && <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: color }} />}
+        {label}
+      </p>
+      <p className="tnum mt-1.5 text-[22px] font-semibold tracking-[-0.02em] text-ink">{value}</p>
+      {note && <p className="tnum mt-0.5 text-[13px] text-ink-2">{note}</p>}
+    </div>
+  );
+}
+
 /* ---------------------------------- labels --------------------------------- */
+
+/** Marks a holding that includes employer shares (RSUs). */
+export function RsuTag() {
+  return <span className="pill shrink-0 border border-accent/30 text-[11px] text-accent">RSU</span>;
+}
 
 export function Ticker({ symbol, className = "" }: { symbol: string; className?: string }) {
   return (

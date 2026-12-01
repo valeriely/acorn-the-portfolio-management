@@ -1,5 +1,6 @@
 "use client";
 
+import { Switch } from "@/components/ui/switch";
 import { useEffect, useMemo, useState } from "react";
 import type { Analysis } from "@/lib/analysis";
 import { fundProfile, REGIONS } from "@/lib/reference";
@@ -225,23 +226,9 @@ export function MoneyMap({
             Sector and region from your Classifications. Click a square to see the holdings in it.
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={lookInside}
-          onClick={toggle}
-          className="flex items-center gap-2.5 text-[13px] text-ink-2 hover:text-ink"
-        >
-          <span
-            className={`relative h-[22px] w-[38px] rounded-full transition-colors ${lookInside ? "bg-accent" : "bg-white/15"}`}
-            aria-hidden="true"
-          >
-            <span
-              className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-[left] duration-200 ${lookInside ? "left-[19px]" : "left-[3px]"}`}
-            />
-          </span>
+        <Switch checked={lookInside} onChange={() => toggle()}>
           Look inside funds
-        </button>
+        </Switch>
       </header>
 
       {unclassifiedCount > 0 && (
@@ -367,7 +354,7 @@ export function MoneyMap({
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={onClassify} className="mt-5 text-[12.5px] text-ink-2 hover:text-ink">
+              <button type="button" onClick={onClassify} className="tap mt-5 text-left text-[12.5px] text-ink-2 hover:text-ink">
                 Wrong sector or region? Edit in Classifications →
               </button>
             </>

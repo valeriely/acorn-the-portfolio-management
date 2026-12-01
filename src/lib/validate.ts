@@ -1,5 +1,7 @@
 import { FUNDS, REGIONS, SECTORS } from "./reference";
-import type { Currency, Instrument, Profile, RsuGrant, Store, Transaction, TxType, VestEvent } from "./types";
+import { DEFAULT_DENOMINATION, defaultNickname, todayIso, withBondDefaults } from "./bonds";
+import { isinProblem, normalizeIsin } from "./bond-lookup/isin";
+import type { Bond, Currency, DividendGoal, Instrument, Profile, RsuGrant, Store, Transaction, TxType, VestEvent } from "./types";
 
 export class ValidationError extends Error {}
 
@@ -183,6 +185,107 @@ export function parseGrant(input: unknown, store: Store, existing?: RsuGrant): R
     vestingSchedule: vestingSchedule.sort((a, b) => (a.date < b.date ? -1 : 1)),
     ...(merged.platform ? { platform: str(merged.platform, "Platform", { max: 80, required: false }) } : {}),
     ...(merged.note ? { note: str(merged.note, "Note", { max: 400, required: false }) } : {}),
+  };
+}
+
+/* ---------------------------------- bonds ---------------------------------- */
+
+/**
+ * Checks a bond as typed into the form. `allowPast` is for restoring a backup,
+ * where a bond may have matured since it was saved (and may predate the newer
+ * fields, which then take their defaults); an edit that keeps the existing
+ * maturity date is allowed for the same reason.
+ */
+export function parseBond(
+  input: unknown,
+  store: Store,
+  existing?: Bond,
+  { allowPast = false }: { allowPast?: boolean } = {},
+): Bond {
+  const today = todayIso();
+  const raw = { ...(existing ?? {}), ...((input ?? {}) as Record<string, unknown>) } as Record<string, unknown>;
+  const merged = (allowPast ? withBondDefaults(raw as Partial<Bond>, today) : raw) as Record<string, unknown>;
+  const others = (store.bonds ?? []).filter((b) => b.id !== existing?.id);
+
+  const issuer = str(merged.issuer, "Issuer", { max: 80 });
+
+  const isinRaw = typeof merged.isin === "string" ? normalizeIsin(merged.isin) : "";
+  const isinError = isinRaw ? isinProblem(isinRaw) : null;
+  if (isinError) fail(isinError);
+  if (isinRaw && others.some((b) => b.isin === isinRaw)) fail(`You already have a bond with the ISIN ${isinRaw}`);
+
+  const quantity = num(merged.quantity, "Number of bonds", { min: 1 });
+  if (!Number.isInteger(quantity)) fail("Number of bonds must be a whole number");
+
+  const couponRate = num(merged.couponRate, "Coupon rate", { min: 0 });
+  if (couponRate > 0.2) fail("Coupon rate must be between 0% and 20%");
+
+  const pricePaid = num(merged.pricePaid, "Price paid");
+  if (!(pricePaid > 0)) fail("Price paid must be more than 0");
+
+  const denomination = num(merged.denomination ?? DEFAULT_DENOMINATION, "Denomination");
+  if (!(denomination > 0)) fail("Denomination must be more than 0");
+
+  const purchaseDate = date(merged.purchaseDate, "Purchase date");
+  if (!allowPast && purchaseDate > today) fail("Purchase date can't be in the future");
+
+  const maturityDate = date(merged.maturityDate, "Maturity date");
+  if (maturityDate <= purchaseDate) fail("Maturity date must be after the purchase date");
+  const unchanged = existing && existing.maturityDate === maturityDate;
+  if (!allowPast && !unchanged && maturityDate <= today) fail("Maturity date must be in the future");
+
+  const frequency = Number(merged.couponFrequency ?? 2);
+  if (frequency !== 1 && frequency !== 2) fail("Coupons are paid once or twice a year");
+
+  const callable = typeof merged.callable === "boolean" ? merged.callable : null;
+  const nextCallDate = callable && merged.nextCallDate ? date(merged.nextCallDate, "Next call date") : null;
+
+  // Nickname: optional. Left empty, it is made from the issuer and maturity year.
+  const typed = str(merged.code, "Nickname", { max: 24, required: false });
+  const code = typed || defaultNickname(issuer, maturityDate, others.map((b) => b.code));
+  if (others.some((b) => b.code.toLowerCase() === code.toLowerCase())) {
+    fail(`You already have a bond called ${code}`);
+  }
+
+  return {
+    id: existing?.id ?? "",
+    code,
+    issuer,
+    currency: currency(merged.currency ?? "SGD", "Currency"),
+    quantity,
+    couponRate,
+    pricePaid,
+    maturityDate,
+    couponFrequency: frequency,
+    denomination,
+    purchaseDate,
+    isin: isinRaw || null,
+    callable,
+    nextCallDate,
+    lookupSource: typeof merged.lookupSource === "string" && merged.lookupSource ? merged.lookupSource.slice(0, 40) : null,
+  };
+}
+
+/* ------------------------------- dividend goal ------------------------------- */
+
+export function parseDividendGoal(input: unknown): DividendGoal {
+  const body = (input ?? {}) as Record<string, unknown>;
+  const amount = num(body.amount, "Goal amount");
+  if (!(amount > 0)) fail("Enter an amount more than 0");
+  if (amount > 1_000_000) fail("Keep it to 1,000,000 or less");
+  const period = body.period === "year" ? "year" : body.period === "month" ? "month" : fail("Pick a month or a year");
+  let targetYear: number | null = null;
+  if (body.targetYear !== null && body.targetYear !== undefined && body.targetYear !== "") {
+    targetYear = num(body.targetYear, "Target year");
+    const thisYear = new Date().getFullYear();
+    if (!Number.isInteger(targetYear) || targetYear <= thisYear || targetYear > thisYear + 60) fail("Pick a year in the future");
+  }
+  return {
+    amount,
+    period,
+    targetYear,
+    afterTax: body.afterTax !== false,
+    includeCoupons: body.includeCoupons === true,
   };
 }
 

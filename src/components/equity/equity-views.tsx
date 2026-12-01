@@ -5,7 +5,8 @@ import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { Check, Close, Pencil, Trash, Warning } from "@/components/ui/icons";
-import { Delta, Ticker } from "@/components/ui/primitives";
+import { Delta, SummaryStat, Ticker } from "@/components/ui/primitives";
+import { StackedBar } from "@/components/ui/stacked-bar";
 import { money, relativeDays, shares as fmtShares, shortDate } from "@/lib/format";
 import type { GrantSummary, Transaction } from "@/lib/types";
 
@@ -87,10 +88,11 @@ export function Overview({
         <h2 className="text-[15px] font-semibold text-ink">Where your {fmtShares(totalGranted)} shares are</h2>
         <p className="text-[13px] text-ink-2">{priceNote}</p>
       </div>
-      <div className="mt-4 flex h-4 gap-[3px] overflow-hidden rounded-[6px]" role="img" aria-label={parts.map((p) => `${p.key}: ${plural(p.n, "share")}`).join(", ")}>
-        {parts.map((p) => (
-          <span key={p.key} title={`${p.key}: ${plural(p.n, "share")}`} style={{ width: `${(p.n / total) * 100}%`, background: p.color }} />
-        ))}
+      <div className="mt-4">
+        <StackedBar
+          label="Where your shares are"
+          segments={parts.map((p) => ({ id: p.key, value: p.n, color: p.color, label: `${p.key}: ${plural(p.n, "share")}` }))}
+        />
       </div>
       <div className="mt-5 grid grid-cols-1 gap-5 min-[900px]:grid-cols-3">
         <Stat color={HELD} label="Held now" value={sgd(heldValueSGD)} note={`${plural(held, "share")} · in portfolio`} />
@@ -119,18 +121,8 @@ export function Overview({
   );
 }
 
-function Stat({ color, label, value, note }: { color: string; label: string; value: string; note: ReactNode }) {
-  return (
-    <div>
-      <p className="flex items-center gap-2 text-[13px] text-ink-2">
-        <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: color }} />
-        {label}
-      </p>
-      <p className="tnum mt-1.5 text-[22px] font-semibold tracking-[-0.02em] text-ink">{value}</p>
-      <p className="tnum mt-0.5 text-[13px] text-ink-2">{note}</p>
-    </div>
-  );
-}
+/** Equity's summary figure is the app-wide one. */
+const Stat = SummaryStat;
 
 /* ------------------------------ grant cards ------------------------------ */
 
@@ -304,7 +296,11 @@ export function VestingCalendar({ blocks, showTicker }: { blocks: CalendarBlock[
                     <span className="h-1.5 rounded-full bg-white/[0.06]">
                       <span
                         className="block h-full rounded-full"
-                        style={{ width: `${(r.shares / maxTranche) * 100}%`, background: i === 0 ? "var(--color-upcoming)" : HELD }}
+                        // Still to vest, so cyan (upcoming); the next one stronger than the rest.
+                          style={{
+                            width: `${(r.shares / maxTranche) * 100}%`,
+                            background: i === 0 ? "var(--color-upcoming)" : "color-mix(in srgb, var(--color-upcoming) 45%, transparent)",
+                          }}
                       />
                     </span>
                     <span className="text-right text-ink-2">{fmtShares(r.shares)}</span>
@@ -406,7 +402,7 @@ export function GrantDetail({
         <div className="flex items-center gap-2">
           {canSell && (
             <button type="button" className="btn" onClick={onSell}>
-              Record sale
+              Add sale
             </button>
           )}
           <button type="button" className="btn btn-ghost h-8 w-8 px-0" onClick={onEdit} aria-label={`Edit grant ${g.label}`}>
@@ -441,7 +437,7 @@ export function GrantDetail({
             {overdue} vest{overdue === 1 ? " is" : "s are"} due but not recorded yet.
           </p>
           <button type="button" className="btn shrink-0" onClick={onRecordOverdue} disabled={pending}>
-            {pending ? "Recording…" : `Record all ${overdue}`}
+            {pending ? "Adding…" : `Add all ${overdue}`}
           </button>
         </div>
       )}
@@ -458,7 +454,8 @@ export function GrantDetail({
                 <span className="flex flex-1 items-center gap-1.5">
                   {e.txId ? (
                     <>
-                      <span className="text-pos">
+                      {/* Teal: shares you have (green is only for gains). */}
+                      <span className="text-chart-bar">
                         <Check />
                       </span>
                       <span className="text-ink-2">
@@ -473,7 +470,7 @@ export function GrantDetail({
                 </span>
                 {!e.txId && (
                   <button type="button" className="btn btn-ghost h-7 px-2" onClick={() => onRecordVest(e.date, e.shares)}>
-                    Record vest
+                    Add vest
                   </button>
                 )}
               </li>

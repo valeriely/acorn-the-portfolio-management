@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Close } from "./icons";
 
@@ -40,6 +40,8 @@ export function Modal({
   width?: number;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
   // Kept in a ref so a parent passing a new onClose each render doesn't
   // re-run the effects below (which would also steal focus while typing).
   const closeRef = useRef(onClose);
@@ -85,7 +87,7 @@ export function Modal({
   // Rendered at the top of the page, so no transformed ancestor (an entrance
   // animation, a hovered card) can trap it inside its own box.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-6 sm:p-10">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 sm:p-10">
       <div
         className="fade-in fixed inset-0 bg-black/55 backdrop-blur-[2px]"
         onClick={onClose}
@@ -95,16 +97,23 @@ export function Modal({
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         style={{ maxWidth: width }}
         className="scale-in relative my-auto w-full rounded-xl border border-line-strong bg-overlay shadow-[0_28px_70px_-14px_rgba(0,0,0,0.85)]"
       >
         <header className="flex items-start justify-between gap-6 border-b border-line px-5 py-4">
           <div>
-            <h2 className="text-[14px] font-medium tracking-[-0.015em] text-ink">{title}</h2>
-            {description && <p className="mt-1 max-w-[56ch] text-[12px] leading-relaxed text-ink-3">{description}</p>}
+            <h2 id={titleId} className="text-[14px] font-medium tracking-[-0.015em] text-ink">
+              {title}
+            </h2>
+            {description && (
+              <p id={descriptionId} className="mt-1 max-w-[56ch] text-[12px] leading-relaxed text-ink-3">
+                {description}
+              </p>
+            )}
           </div>
-          <button type="button" onClick={onClose} className="btn btn-ghost -mr-1.5 -mt-1 h-7 w-7 px-0" aria-label="Close">
+          <button type="button" onClick={onClose} className="btn btn-ghost -mr-1.5 -mt-1 h-7 w-7 px-0 max-sm:h-11 max-sm:w-11" aria-label="Close">
             <Close />
           </button>
         </header>

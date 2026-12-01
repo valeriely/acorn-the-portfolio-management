@@ -203,7 +203,7 @@ export function LineChart({
               y={y(tick)}
               textAnchor="end"
               dominantBaseline="middle"
-              className="fill-ink-4 text-[10.5px]"
+              className="fill-ink-4 text-[11px]"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
               {format(tick)}
@@ -217,7 +217,7 @@ export function LineChart({
             x={x(index)}
             y={height - 8}
             textAnchor={index === 0 ? "start" : index === axis.length - 1 ? "end" : "middle"}
-            className="fill-ink-4 text-[10.5px]"
+            className="fill-ink-4 text-[11px]"
           >
             {monthYear(axis[index])}
           </text>
@@ -319,7 +319,7 @@ export function LineChart({
           className="pointer-events-none absolute top-1 z-10 w-max min-w-[148px] -translate-x-1/2 rounded-lg border border-line-strong bg-overlay px-2.5 py-2 shadow-[0_14px_32px_-10px_rgba(0,0,0,0.85)]"
           style={{ left: `clamp(84px, ${tooltipLeft}%, calc(100% - 84px))` }}
         >
-          <p className="text-[10.5px] text-ink-3">{shortDate(cursorDate)}</p>
+          <p className="text-[11px] text-ink-3">{shortDate(cursorDate)}</p>
           <div className="mt-1.5 flex flex-col gap-1">
             {series.map((s, index) => {
               const value = lookups[index].get(cursorDate);

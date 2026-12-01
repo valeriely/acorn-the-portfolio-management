@@ -1,5 +1,5 @@
-import type { Instrument, PriceOverride, RsuGrant, Store, Transaction } from "./types";
-import { parseGrant, parseInstrument, parseProfile, parseTransaction, ValidationError } from "./validate";
+import type { Bond, Instrument, PriceOverride, RsuGrant, Store, Transaction } from "./types";
+import { parseBond, parseDividendGoal, parseGrant, parseInstrument, parseProfile, parseTransaction, ValidationError } from "./validate";
 
 /* ---------------------------------------------------------------------------
    Backup files
@@ -94,6 +94,32 @@ export function parseBackup(input: unknown): Store {
         updatedAt: typeof override.updatedAt === "string" ? override.updatedAt : new Date().toISOString(),
       });
     }
+  }
+
+  // Bonds travel with a backup. An older backup without them leaves the
+  // current bonds as they are.
+  if (raw.bonds !== undefined) {
+    store.bonds = [];
+    for (const [index, item] of list(raw.bonds, "bonds").entries()) {
+      const where = `Bond ${index + 1}${typeof item.code === "string" ? ` (${item.code})` : ""}`;
+      const bond = at(where, () =>
+        parseBond(item, store, { ...(item as unknown as Bond), id: id(item, where) }, { allowPast: true }),
+      );
+      store.bonds.push(bond);
+    }
+  }
+
+  // The dividend goal and "Not mine" choices travel with a backup; a bad
+  // goal is dropped rather than failing the import.
+  if (raw.dividendGoal) {
+    try {
+      store.dividendGoal = parseDividendGoal(raw.dividendGoal);
+    } catch {
+      /* ignore */
+    }
+  }
+  if (Array.isArray(raw.dismissedPayouts)) {
+    store.dismissedPayouts = raw.dismissedPayouts.filter((k): k is string => typeof k === "string" && k.length < 80);
   }
 
   // Custom fund types travel with a backup.

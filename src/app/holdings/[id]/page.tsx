@@ -12,6 +12,8 @@ import {
   Delta,
   KeyValue,
   PageHeader,
+  PrimaryAction,
+  SecondaryAction,
   PanelHeader,
   Segmented,
   Skeleton,
@@ -154,8 +156,8 @@ export default function HoldingDetailPage() {
   return (
     <div>
       <nav className="mb-5 flex items-center gap-1.5 text-[12px] text-ink-3" aria-label="Breadcrumb">
-        <Link href="/holdings" className="transition-colors hover:text-ink">
-          Holdings
+        <Link href="/holdings" className="tap transition-colors hover:text-ink">
+          Stock holdings
         </Link>
         <ChevronRight className="text-ink-4" />
         <span className="text-ink-2">{instrument.ticker}</span>
@@ -176,12 +178,8 @@ export default function HoldingDetailPage() {
         }
         actions={
           <>
-            <button type="button" className="btn" onClick={() => openNew({ type: "SELL", instrumentId: id })}>
-              Record sale
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => openNew({ type: "BUY", instrumentId: id })}>
-              Record purchase
-            </button>
+            <SecondaryAction onClick={() => openNew({ type: "SELL", instrumentId: id })}>Add sale</SecondaryAction>
+            <PrimaryAction onClick={() => openNew({ type: "BUY", instrumentId: id })}>Add purchase</PrimaryAction>
           </>
         }
       />

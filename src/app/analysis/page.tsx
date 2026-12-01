@@ -9,7 +9,7 @@ import { ClassSelect, CustomFundForm } from "@/components/analysis/class-select"
 import { OwnCategories } from "@/components/analysis/own-categories";
 import { useAction, usePortfolio } from "@/components/data-context";
 import { Warning } from "@/components/ui/icons";
-import { PanelHeader, Segmented, Skeleton, Ticker } from "@/components/ui/primitives";
+import { PageHeader, PanelHeader, Segmented, Skeleton, Ticker } from "@/components/ui/primitives";
 import type { Analysis, Slice } from "@/lib/analysis";
 import { money, percent } from "@/lib/format";
 import { FUNDS, guessFund, REGIONS, SECTORS } from "@/lib/reference";
@@ -189,8 +189,8 @@ function syncUrl(view: ViewMode) {
 }
 
 const SUBTITLE: Record<ViewMode, string> = {
-  squirrel: "Where your money is, what you earn and what to keep an eye on, in plain English.",
-  owl: "Full tables, risk metrics and every number against your benchmark.",
+  squirrel: "A quick look at how your money is spread out and how it's doing.",
+  owl: "All the numbers in detail, compared with the wider market.",
 };
 
 export default function AnalysisPage() {
@@ -328,24 +328,25 @@ export default function AnalysisPage() {
 
   return (
     <div>
-      <header className="mb-6">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <h1 className="text-[21px] font-semibold tracking-[-0.03em] text-ink">Insights</h1>
-          <ModeSwitch value={mode} onChange={chooseMode} />
-        </div>
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <p className="description">{SUBTITLE[mode]}</p>
-          <Segmented
-            label="Benchmark"
-            value={benchmark}
-            onChange={setBenchmark}
-            options={[
-              { key: "allworld", label: "vs All-World" },
-              { key: "sp500", label: "vs S&P 500" },
-            ]}
-          />
-        </div>
-      </header>
+      <PageHeader
+        title="Insights"
+        titleAside={<ModeSwitch value={mode} onChange={chooseMode} />}
+        description={SUBTITLE[mode]}
+        actions={
+          // Only the full analysis compares against an index.
+          mode === "owl" && (
+            <Segmented
+              label="Benchmark"
+              value={benchmark}
+              onChange={setBenchmark}
+              options={[
+                { key: "allworld", label: "vs All-World" },
+                { key: "sp500", label: "vs S&P 500" },
+              ]}
+            />
+          )
+        }
+      />
 
       {!data ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -429,7 +430,7 @@ export default function AnalysisPage() {
 
             <div className="mt-4 border-t border-line px-3 pb-3 pt-2">
               {/* Header row: "20% limit" centred over the line. */}
-              <div className="grid grid-cols-[110px_1fr_110px_76px] items-end gap-3 px-2">
+              <div className="grid grid-cols-[76px_1fr_88px_60px] items-end gap-2 px-2 sm:grid-cols-[110px_1fr_110px_76px] sm:gap-3">
                 <span />
                 <span className="relative h-5">
                   <span
@@ -448,12 +449,12 @@ export default function AnalysisPage() {
                   const etf = h.kind === "etf";
                   const fill = warn ? "conc-fill--caution" : etf ? "conc-fill--etf" : "";
                   return (
-                    <li key={h.id} className="conc-row grid grid-cols-[110px_1fr_110px_76px] items-center gap-3 px-2 py-[7px] text-[12.5px]">
+                    <li key={h.id} className="conc-row grid grid-cols-[76px_1fr_88px_60px] items-center gap-2 sm:grid-cols-[110px_1fr_110px_76px] sm:gap-3 px-2 py-[7px] text-[12.5px]">
                       <span className="flex items-center gap-1.5">
-                        <Link href={`/holdings/${h.id}`}>
+                        <Link href={`/holdings/${h.id}`} className="tap">
                           <Ticker symbol={h.ticker} />
                         </Link>
-                        {etf && <span className="text-[10px] font-bold tracking-[0.06em] text-ink-2">ETF</span>}
+                        {etf && <span className="text-[11px] font-bold tracking-[0.06em] text-ink-2">ETF</span>}
                       </span>
                       <div className="conc-track">
                         <div
