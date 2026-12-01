@@ -31,6 +31,16 @@ export function saveDemoName(name: string) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** Forget a demo visitor's name, which brings back the landing page. */
+export function clearDemoName() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* nothing saved */
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
 /** { name, ready }: ready is false until we know whether there is a name. */
 export function useUserName(): { name: string | null; ready: boolean } {
   const { store, loading } = usePortfolio();

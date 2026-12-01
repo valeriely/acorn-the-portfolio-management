@@ -321,8 +321,10 @@ function BigFigure({
   return (
     <div>
       <p className="text-[13px] text-ink-2">{label}</p>
-      <p className="mt-1 flex items-center gap-2.5">
-        <span className={`tnum text-[40px] font-semibold leading-none tracking-[-0.035em] max-sm:text-[34px] ${tone}`}>
+      {/* The % pill sits centred beside the number, and drops below it when
+          the column is too narrow (smaller laptops), instead of spilling out. */}
+      <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <span className={`tnum whitespace-nowrap text-[34px] font-semibold leading-none tracking-[-0.035em] xl:text-[40px] ${tone}`}>
           {value}
         </span>
         {extra}

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BackupControls } from "./backup-controls";
 import { usePortfolio } from "./data-context";
 import { Celebration, WELCOME_MESSAGES } from "./celebration";
-import { DEMO_UI, useUserName } from "./use-name";
+import { MilestoneCelebration } from "./milestone-celebration";
+import { clearDemoName, DEMO_UI, useUserName } from "./use-name";
 import { EditNameDialog, WelcomeScreen } from "./welcome";
 import { useTransactionDialog } from "./transactions/transaction-dialog";
 import {
@@ -139,6 +140,7 @@ const COLLAPSE_KEY = "acorn:sidebar-collapsed";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { store, loading } = usePortfolio();
   const { name, ready: nameReady } = useUserName();
   const [editingName, setEditingName] = useState(false);
@@ -147,7 +149,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // the moment the name is saved.
   const [welcomed, setWelcomed] = useState<string | null>(null);
   useEffect(() => {
-    const onWelcomed = (e: Event) => setWelcomed((e as CustomEvent<string>).detail);
+    const onWelcomed = (e: Event) => {
+      setWelcomed((e as CustomEvent<string>).detail);
+      // On phones the welcome screen is often scrolled (the keyboard pushes
+      // it up), and that offset carried into the dashboard. Close the
+      // keyboard and start the dashboard at the top.
+      (document.activeElement as HTMLElement | null)?.blur();
+      const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      toTop();
+      requestAnimationFrame(() => requestAnimationFrame(toTop));
+      setTimeout(toTop, 350);
+    };
     window.addEventListener("acorn:welcomed", onWelcomed);
     return () => window.removeEventListener("acorn:welcomed", onWelcomed);
   }, []);
@@ -221,6 +233,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       {welcomeCelebration}
+      <MilestoneCelebration paused={Boolean(welcomed)} />
       {navOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/55 lg:hidden"
@@ -341,7 +354,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {DEMO_UI && (
           <p className="border-b border-line bg-accent/10 px-4 py-2 text-center text-[12.5px] text-ink-2">
-            <span className="font-semibold text-ink">Demo</span> · sample data, changes reset every hour
+            <span className="font-semibold text-ink">Demo</span> · sample data, changes reset every hour ·{" "}
+            {/* Forgetting the name brings the landing page back, so a visitor
+                can start the tour again (or hand it to someone else). */}
+            <button
+              type="button"
+              onClick={() => {
+                clearDemoName();
+                router.push("/");
+              }}
+              className="font-medium text-accent underline-offset-2 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
+            >
+              Back to the welcome page
+            </button>
           </p>
         )}
         {/* Keyed by route so each page plays its entrance when you arrive. */}

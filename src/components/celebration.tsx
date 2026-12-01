@@ -24,6 +24,30 @@ export const GRANT_MESSAGES = [
   "Free shares? Don\u2019t mind if we do.",
   "Golden handcuffs, but make them shiny.",
 ];
+/** When dividends first cover the goal. */
+export const GOAL_MESSAGES = [
+  "You did it! Your dividends hit the goal.",
+  "Goal reached. Your money is paying you now.",
+  "Your acorns are paying you back. Goal smashed!",
+  "Passive income: unlocked.",
+  "Look at that. Money doing the work for once.",
+];
+/** When the portfolio first passes a milestone. {name} is the amount, e.g. S$100k. */
+export const MILESTONE_MESSAGES = [
+  "{name}! Look how far you've come.",
+  "Hello, {name}. Nice to meet you.",
+  "{name} and counting.",
+  "Another milestone: {name}!",
+  "The stash just hit {name}.",
+];
+/** For a new bond. */
+export const BOND_MESSAGES = [
+  "A bond! Steady wins the race.",
+  "Locked in. Interest, on its way.",
+  "Safe and sound. Nice one.",
+  "Another acorn buried for later.",
+  "Your future self just got a payday.",
+];
 /** After someone enters their name on the welcome page. {name} is replaced. */
 export const WELCOME_MESSAGES = [
   "Welcome, {name}! Let\u2019s grow that stash.",
