@@ -17,9 +17,8 @@ import {
 import { GrantDialog } from "@/components/equity/grant-dialog";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { useTransactionDialog } from "@/components/transactions/transaction-dialog";
-import { Plus } from "@/components/ui/icons";
 import { ConfirmDialog } from "@/components/ui/modal";
-import { EmptyState, Segmented, Skeleton } from "@/components/ui/primitives";
+import { EmptyState, PageHeader, PrimaryAction, Segmented, Skeleton } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { price as formatPrice, relativeDays, shares as formatShares, shortDate } from "@/lib/format";
 import type { GrantSummary, Instrument, RsuGrant } from "@/lib/types";
@@ -412,12 +411,11 @@ export default function EquityPage() {
   const nextVest = calendar[0] ?? (equity.upcoming.find((u) => visibleGroups.some((c) => c.instrument.ticker === u.ticker)));
   // Plain sentences: who the shares are from, and when the next ones arrive.
   const grantsText = (n: number) => `${n} grant${n === 1 ? "" : "s"}`;
-  const nextText = nextVest
-    ? ` Your next shares arrive on ${shortDate(nextVest.date)}, ${relativeDays(nextVest.date)}.`
-    : " Everything has vested.";
+  // One sentence, like every other page's description.
+  const nextText = nextVest ? `, with more shares arriving on ${shortDate(nextVest.date)}.` : ", all fully vested.";
   const subtitle = single
-    ? `Your ${grantsText(single.grants.length)} from ${single.instrument.name}.${nextText}`
-    : `Your ${grantsText(visibleGrants.length)} from ${companyGroups.length} companies.${nextText}`;
+    ? `Your ${grantsText(single.grants.length)} from ${single.instrument.name}${nextText}`
+    : `Your ${grantsText(visibleGrants.length)} from ${companyGroups.length} companies${nextText}`;
   // The latest price of each company's shares, as used for the values below.
   const priceNote = visibleGroups
     .map((c) => `${c.instrument.ticker} ${formatPrice(market?.quotes[c.instrument.id]?.price ?? 0, c.instrument.currency)} ${c.instrument.currency}`)
@@ -428,12 +426,11 @@ export default function EquityPage() {
 
   return (
     <div>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[30px] font-semibold tracking-[-0.03em] text-ink">Employer equity</h1>
-          <p className="description mt-1">{equity.grants.length ? subtitle : "Restricted stock units, from grant through vesting."}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        title="Employer equity"
+        description={equity.grants.length ? subtitle : "Shares your employer gives you, and when they vest."}
+        actions={
+          <>
           {companyGroups.length > 1 && (
             <Segmented
               label="Filter by company"
@@ -442,15 +439,10 @@ export default function EquityPage() {
               options={[{ key: "all", label: "All" }, ...companyGroups.map((c) => ({ key: c.instrument.id, label: c.instrument.ticker }))]}
             />
           )}
-          <button type="button" className="btn" onClick={() => openNew({ type: "RSU_VEST" })}>
-            Record a vest
-          </button>
-          <button type="button" className="btn btn-primary" onClick={() => openEditor(null)}>
-            <Plus />
-            Add grant
-          </button>
-        </div>
-      </header>
+          <PrimaryAction onClick={() => openEditor(null)}>Add grant</PrimaryAction>
+          </>
+        }
+      />
 
       {equity.grants.length === 0 ? (
         <section className="panel rounded-2xl">
@@ -458,9 +450,7 @@ export default function EquityPage() {
             title="No grants recorded"
             description="Add a grant with its vesting schedule. As each tranche vests, record the vest and the shares flow into your holdings automatically."
             action={
-              <button type="button" className="btn btn-primary" onClick={() => openEditor(null)}>
-                Add your first grant
-              </button>
+              <PrimaryAction onClick={() => openEditor(null)}>Add grant</PrimaryAction>
             }
           />
         </section>

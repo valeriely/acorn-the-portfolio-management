@@ -1,7 +1,7 @@
 # Acorn
 
-A personal investment dashboard: stocks and ETFs across several brokerages, plus
-employer RSUs, consolidated into one view and reported in SGD while each holding
+A personal investment dashboard: stocks and ETFs across several brokerages,
+bonds, and employer RSUs, consolidated into one view and reported in SGD while each holding
 keeps its own trading currency.
 
 Built for one person's own portfolio. There is no login, no multi-user anything,
@@ -15,9 +15,10 @@ npm run dev        # http://localhost:3000
 ```
 
 > **All data in this repository is fictional.** The app ships with a made-up
-> sample portfolio (nine holdings, two RSU grants, a stock split, a part sale,
-> and dividends) so every screen has something to show. No real positions,
-> amounts or personal details are included.
+> sample portfolio (nine holdings, six bonds, five RSU grants across two
+> companies, a stock split, part sales, and dividends) so every screen has
+> something to show. No real positions, amounts or personal details are
+> included.
 
 On first run the sample portfolio is copied from `src/lib/seed-store.json` into
 `data/store.json`, which is where your own entries are saved from then on.
@@ -32,7 +33,7 @@ All figures below come from the built-in sample portfolio.
 
 ![Landing page: "Watch your acorns grow." with the name card](docs/screenshots/landing.png)
 
-**Overview.** Headline figures, performance over time, and cards that expand into holdings, dividends and company equity.
+**Overview.** What it's worth, what you put in, how it has grown and what happened today, performance over time, and cards that expand into holdings, dividends and company equity.
 
 ![Overview](docs/screenshots/overview.png)
 
@@ -42,10 +43,12 @@ All figures below come from the built-in sample portfolio.
 |---|---|
 | ![Insights, Squirrel mode](docs/screenshots/analysis.png) | ![Insights, Owl mode](docs/screenshots/analysis-owl.png) |
 | **Squirrel mode**: a quick look | **Owl mode**: where your money sits, concentration and benchmark tilt |
-| ![Employer equity](docs/screenshots/equity.png) | ![Transactions](docs/screenshots/transactions.png) |
-| **Employer equity**: grants, vesting calendar and what you've sold | **Transactions**: add, edit and delete |
-| ![Holdings](docs/screenshots/holdings.png) | ![Dividends](docs/screenshots/dividends.png) |
-| **Holdings**: every position in detail | **Dividends**: projected and recorded income |
+| ![Stock holdings](docs/screenshots/holdings.png) | ![Dividends](docs/screenshots/dividends.png) |
+| **Stock holdings**: how you're doing, what you own, and every position, filterable by country | **Dividends**: your income goal, payouts by month, and what you keep after tax |
+| ![Bonds](docs/screenshots/bonds.png) | ![Employer equity](docs/screenshots/equity.png) |
+| **Bonds**: *Harvest* shows when your money comes back; *Stash* lists every bond | **Employer equity**: grants across two companies, vesting calendar and what you've sold |
+| ![A holding](docs/screenshots/holding-detail.png) | ![Transactions](docs/screenshots/transactions.png) |
+| **One holding**: price history with your entries marked | **Transactions**: every buy, sale, vest, dividend and bond, in one list |
 
 ---
 
@@ -55,12 +58,13 @@ All figures below come from the built-in sample portfolio.
 |---|---|
 | first visit | A welcome page asks for your name, saved locally and used in greetings, then a short celebration. Click your name in the sidebar to change it |
 | `/` | What is it worth, what did I put in, how much has it grown, and what happened today |
-| `/holdings` | Every position in detail |
+| `/holdings` | **Stock holdings.** How you're doing (worth now, what you paid, up or down, best and worst), what you own by holding and currency, and a sortable table you can filter by listing country (`?country=sg`) |
 | `/holdings/[id]` | One position: price history with your own entries marked, and its full transaction record |
-| `/analysis` | **Insights.** Squirrel mode: six plain-English cards (geography, currency, vs the index, concentration, value at risk, dividends). Owl mode: a sector × region map with an optional look inside funds, concentration against a 20% limit, exposure and benchmark tilt, dividends by year, and Classifications (with your own sectors, regions and fund types). `?view=squirrel` / `?view=owl` opens either |
+| `/analysis` | **Insights.** Squirrel mode: six plain-English cards (geography, currency, bonds, concentration, value at risk, dividends). Owl mode: a sector × region map with an optional look inside funds, concentration against a 20% limit, exposure and benchmark tilt, dividends by year, and Classifications (with your own sectors, regions and fund types). `?view=squirrel` / `?view=owl` opens either |
 | `/equity` | Where every granted share is (held, sold, not vested yet), grant cards with progress rings, a 12-month vesting calendar, and a detail drawer per grant with its schedule, sales and activity |
-| `/transactions` | The source of truth. Add, edit, delete — everything else recalculates |
-| `/dividends` | Projected yearly income from Singapore holdings, plus every dividend recorded |
+| `/bonds` | **Harvest** (`?view=harvest`): a maturity ladder of when your money comes back, the next maturity, and coupons over the next 12 months. **Stash** (`?view=stash`): every bond with its yield to maturity, gain at maturity and time left, and how YTM is worked out |
+| `/dividends` | Your dividend income goal and how close you are, income per year, a 12-month payouts chart (tap a month for details), payouts that should have arrived but aren't logged, what you keep after withholding tax, and where your dividends come from |
+| `/transactions` | The source of truth. Add, edit, delete — everything else recalculates. Bond purchases are listed alongside, and `?type=dividend` opens it filtered |
 
 Entering a transaction: the instrument field is a search box (type a ticker or
 company name), **Fetch** fills the closing price for the date — or, for a
@@ -101,6 +105,29 @@ Vested shares are ordinary holdings the moment a vest is recorded, and the
 engine tracks how many shares currently held came from vesting, so "value of
 vested shares" reflects what is still held rather than everything that has
 ever vested.
+
+## Bonds
+
+A bond is stored as what you typed in: nickname, issuer, currency, quantity,
+coupon rate, price paid, denomination (face value per bond, 1,000 by default),
+purchase and maturity dates, and coupon frequency. Everything else (income,
+yield to maturity, gain at maturity, the ladder and coupon calendar) is
+worked out in `src/lib/bonds.ts`.
+
+Adding a bond can start from its **ISIN**: Singapore Government Securities and
+T-bills are looked up from MAS's public bonds-and-bills data, and US Treasuries
+from TreasuryDirect. Lookups run on the server, are cached, and give up after 8
+seconds; a failed lookup never stops a bond being saved.
+
+## Dividend income
+
+Expected income is today's shares × each holding's payouts over the last 12
+months, converted to SGD, less withholding tax where the market takes it
+(30% for US dividends, which Singapore has no treaty for; none for SGX). The
+public payout history gives each payout's **ex-dividend date**; pay dates are
+estimated at about three weeks later until a source of real pay dates exists.
+A payout counts as missing only once its estimated pay date has passed. The
+figures live in `src/lib/dividend-income.ts`.
 
 ## Market data
 
@@ -143,13 +170,19 @@ the sidebar. Importing first saves a copy of the current data to
 portfolio out of version control and back it up separately.
 
 ```
-src/lib/types.ts      domain model
-src/lib/engine.ts     transaction replay and all derived figures
-src/lib/series.ts     portfolio value over time
-src/lib/market.ts     quotes, FX and daily closes, with fallbacks
-src/lib/validate.ts   input validation and referential integrity
-src/lib/store.ts      file-backed persistence
+src/lib/types.ts            domain model
+src/lib/bonds.ts            bond maths (pure, unit tested)
+src/lib/dividend-income.ts  dividend income, goal and payouts (pure, unit tested)
+src/lib/holdings-view.ts    Stock holdings figures (pure, unit tested)
+src/lib/engine.ts           transaction replay and all derived figures
+src/lib/series.ts           portfolio value over time
+src/lib/market.ts           quotes, FX and daily closes, with fallbacks
+src/lib/validate.ts         input validation and referential integrity
+src/lib/store.ts            file-backed persistence
 ```
+
+Run the unit tests with `npm test` (Node's built-in test runner, no extra
+packages) and the type check with `npm run typecheck`.
 
 Referential integrity is enforced on delete: an instrument with transaction
 history, or a grant with recorded vests, cannot be removed without dealing with
@@ -168,6 +201,11 @@ what points at it first.
 | POST / PATCH / DELETE | `/api/grants[/id]`, `/api/instruments[/id]` | |
 | PUT | `/api/prices` | manual price override |
 | GET | `/api/dividends` | projected dividend income from each holding's payout history |
+| GET | `/api/dividends/income` | public payout history (about two years) for the Dividends page |
+| POST | `/api/dividends/dismiss` | mark a missing payout as "not mine" |
+| PUT / DELETE | `/api/dividend-goal` | save or remove your dividend income goal |
+| POST / PATCH / DELETE | `/api/bonds[/id]` | |
+| GET | `/api/bonds/lookup?isin=` | bond terms by ISIN (SGS, T-bills, US Treasuries) |
 | GET / POST | `/api/backup` | export everything as one JSON file / import one (validated, current data saved first) |
 | GET | `/api/analysis?benchmark=allworld\|sp500` | exposure, concentration, tilt and dividends by year |
 | POST | `/api/classify` | fill in missing sectors, regions and ETF fund types |
@@ -192,6 +230,20 @@ strip:
 | Abyss | `#0C100E` | | Cyan Glow | `#57C0D0` |
 | Deep Current | `#16357E` | | Fern | `#6F8A3A` |
 | Electric Tide | `#1C3FB4` | | Sage Light | `#8E9450` |
+
+Data colours mean the same thing on Bonds, Employer equity and Dividends:
+
+| Colour | Means |
+|---|---|
+| Lagoon Teal, solid | money you have or receive: shares held, dividends that came in, coupons |
+| Electric Tide, solid | your capital coming back: bond face value at maturity |
+| Cyan Glow, dashed or as text | expected or upcoming, or worth a look |
+| Khaki Mist | gone or a gap: shares sold, years with nothing maturing |
+| a faint track | not yet, or nothing: unvested shares, empty months |
+
+Solid means certain and dashed means expected. Green is only ever a gain and red
+a loss, tax or cut, always with a + or − sign; amber means something needs a
+look.
 
 Interactions are animated with CSS only (buttons lift and press, pages rise
 in), and everything that moves stops for anyone with Reduce Motion turned on.
@@ -222,3 +274,9 @@ numbers.
   and contributions separately rather than implying a single return figure.
 - Unvested RSU value is the current share price times unvested shares. It is
   a reference figure, not a forecast.
+- Dividend pay dates and upcoming payouts are estimates (last year's payouts,
+  about three weeks after each ex-date) until a source of announced dividends
+  is added.
+- Bond lookup by ISIN covers Singapore Government Securities, T-bills and US
+  Treasuries. Singapore Savings Bonds, corporate bonds and other markets are
+  entered by hand.

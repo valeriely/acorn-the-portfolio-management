@@ -29,17 +29,24 @@
   --color-accent: #57c0d0; /* Tidal · Cyan Glow */
   --color-accent-dim: #2b8a9a; /* Tidal · Lagoon Teal */
   /* Charts and status. caution is ONLY for "over the limit" warnings. */
+  /* One data palette for Bonds, Employer equity and Dividends, so a colour
+     means the same thing everywhere:
+       Lagoon teal #2b8a9a (solid)  money you have or receive
+       Deep blue   #1c3fb4 (solid)  capital coming back
+       Cyan        #57c0d0 (dashed or text)  expected, upcoming, highlight
+       Khaki       #9c9a6a          gone (sold) or a gap
+       Faint track rgba(255,255,255,0.08)  not yet, or empty */
   --color-chart-bar: #2b8a9a; /* Tidal · Lagoon Teal: normal bars */
   --color-chart-bar-active: #57c0d0; /* Tidal · Cyan Glow: hovered/selected bar */
   --color-chart-track: rgba(255, 255, 255, 0.06);
   --color-caution: #e0a04b;
   --color-caution-bg: rgba(224, 160, 75, 0.14);
   /* Employer equity: where granted shares are. */
-  --color-equity-held: #2fa3b4;
+  --color-equity-held: #2b8a9a; /* Lagoon teal: you have it */
   --color-equity-sold: #9c9a6a;
   --color-equity-sold-bg: rgba(156, 154, 106, 0.16);
   --color-equity-sold-text: #c9c79a;
-  --color-equity-unvested: rgba(255, 255, 255, 0.1);
+  --color-equity-unvested: rgba(255, 255, 255, 0.08); /* faint track: not yet */
   --color-equity-track: rgba(255, 255, 255, 0.08);
   --color-upcoming: #57c0d0;
   --color-upcoming-bg: rgba(87, 192, 208, 0.08);
@@ -48,6 +55,11 @@
      this", cool for "less than". */
   --color-tidal-warm: #9c9a6a; /* Tidal · Khaki Mist */
   --color-tidal-cool: #2b8a9a; /* Tidal · Lagoon Teal */
+  /* Bonds: maturity ladder and coupon charts. */
+  --color-bond-principal: #1c3fb4;
+  --color-bond-ytm: #57c0d0;
+  --color-bond-coupon: #2b8a9a; /* Lagoon teal: income, like dividends */
+  --color-bond-empty: rgba(255, 255, 255, 0.08); /* faint track */
   --color-pos: #35c07a;
   --color-neg: #f0565b;
 
@@ -76,6 +88,21 @@
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --dur-fast: 140ms;
   --dur-med: 220ms;
+}
+
+/* Stock holdings: one colour per holding by size rank (largest = 1), from the
+   app's validated chart series; holdings past the seventh share the grey.
+   Plain variables rather than @theme entries: they're read from inline styles,
+   which Tailwind can't see, so it would otherwise leave them out. */
+:root {
+  --color-holding-1: var(--color-s1);
+  --color-holding-2: var(--color-s2);
+  --color-holding-3: var(--color-s3);
+  --color-holding-4: var(--color-s4);
+  --color-holding-5: var(--color-s5);
+  --color-holding-6: var(--color-s6);
+  --color-holding-7: var(--color-s7);
+  --color-holding-other: #5c5c62;
 }
 
 @layer base {
@@ -223,6 +250,22 @@
     padding: 9px;
   }
 
+  /* Wide tables scroll sideways on narrow screens; the first column (the
+     holding's ticker and name) stays pinned so every row remains identifiable. */
+  .grid-table.sticky-first th:first-child,
+  .grid-table.sticky-first td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-panel);
+  }
+  .grid-table.sticky-first thead th:first-child {
+    z-index: 2;
+  }
+  .grid-table.sticky-first .row-hover:hover td:first-child {
+    background: color-mix(in srgb, var(--color-panel), white 3%);
+  }
+
   .grid-table .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -324,12 +367,15 @@
   /* Segmented control — the time-range filter. */
   .segmented {
     display: inline-flex;
+    /* Never squeezed by text beside it; its labels stay on one line. */
+    flex-shrink: 0;
     padding: 2px;
     gap: 1px;
     background: rgba(255, 255, 255, 0.035);
     border-radius: 7px;
   }
   .segmented button {
+    white-space: nowrap;
     height: 24px;
     padding: 0 10px;
     border-radius: 5px;
@@ -355,6 +401,111 @@
     background: var(--color-overlay);
     color: var(--color-ink);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  }
+
+  /* Stock holdings table: two-line cells with room to breathe; the header
+     buttons keep the header's small type. */
+  .stock-table tbody td {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .stock-table thead th button {
+    font: inherit;
+    color: inherit;
+  }
+  .stock-table thead th {
+    font-size: 12px;
+  }
+
+  /* Dividends "Where your dividends come from": headers on one line, centred. */
+  .payers-table thead th {
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .payers-table tfoot th,
+  .payers-table tfoot td {
+    padding: 12px 14px;
+    border-top: 1px solid var(--color-line);
+  }
+
+  /* Bonds holdings ledger: roomier than the dense holdings tables, with
+     figures in full ink so the columns read at a glance. */
+  .bond-ledger {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .bond-ledger th,
+  .bond-ledger td {
+    padding: 14px 12px;
+    white-space: nowrap;
+    font-size: 14px;
+    text-align: left;
+  }
+  .bond-ledger th:first-child,
+  .bond-ledger td:first-child {
+    padding-left: 20px;
+  }
+  .bond-ledger thead th {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .bond-ledger tbody th,
+  .bond-ledger tbody td {
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+  .bond-ledger tfoot th,
+  .bond-ledger tfoot td {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .bond-ledger .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .bond-ledger.sticky-first th:first-child,
+  .bond-ledger.sticky-first td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-panel);
+  }
+  .bond-ledger.sticky-first .row-hover:hover > :first-child {
+    background: color-mix(in srgb, var(--color-panel), white 3%);
+  }
+
+  /* A small spinner for buttons that are busy. */
+  .spinner {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    border: 1.5px solid currentColor;
+    border-right-color: transparent;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Bonds: pill toggles, with 44px touch targets on phones. */
+  .bond-toggle .segmented {
+    border-radius: 999px;
+  }
+  .bond-toggle .segmented button {
+    border-radius: 999px;
+    padding: 0 14px;
+  }
+  @media (max-width: 639px) {
+    .bond-toggle .segmented button {
+      height: auto;
+      min-height: 44px;
+      font-size: 13px;
+    }
   }
 
   .field-label {
@@ -434,6 +585,41 @@
     font-size: 12px;
     letter-spacing: -0.01em;
   }
+
+  /* ------------------------------ phones ------------------------------ */
+  /* Finger-sized controls (44px) and readable small print, everywhere at
+     once. Desktop is unchanged. */
+  @media (max-width: 639px) {
+    .btn {
+      min-height: 44px;
+    }
+    .segmented {
+      padding: 2px;
+    }
+    .segmented button {
+      height: auto;
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 13px;
+    }
+    /* 16px text stops iPhones zooming in when a field is tapped. */
+    .input {
+      min-height: 44px;
+      font-size: 16px;
+    }
+    .eyebrow {
+      font-size: 11.5px;
+    }
+    .pill {
+      font-size: 11px;
+    }
+    /* For links and small buttons that sit on their own. */
+    .tap {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+  }
 }
 
 @layer utilities {
@@ -493,6 +679,15 @@
     justify-content: center;
     width: 40px;
     height: 40px;
+  }
+  @media (max-width: 1023px) {
+    /* The sidebar is the phone menu here: finger-sized buttons. */
+    .sidebar-square {
+      width: 44px;
+      height: 44px;
+    }
+  }
+  .sidebar-square {
     flex-shrink: 0;
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -620,6 +815,10 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
+    /* iPhone Safari draws blurred layers outside rounded corners unless
+       the card has a mask; a fully opaque one changes nothing else. */
+    -webkit-mask-image: -webkit-radial-gradient(white, black);
+    mask-image: radial-gradient(white, black);
     text-shadow: 0 1px 14px rgba(0, 0, 0, 0.28);
   }
   .mesh-card__fill {
@@ -657,6 +856,46 @@
     opacity: 0.42;
     mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* ------------------------------ tidal hero ------------------------------ */
+  /* The Bonds screen's one gradient surface (the next-maturity hero). Never
+     behind a chart or a table. Base, blurred blobs, a dim, then grain. */
+  .tidal {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    /* iPhone Safari draws blurred layers outside rounded corners unless
+       the card has a mask; a fully opaque one changes nothing else. */
+    -webkit-mask-image: -webkit-radial-gradient(white, black);
+    mask-image: radial-gradient(white, black);
+    background: #16357e;
+    color: #fff;
+  }
+  .tidal::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    z-index: -2;
+    pointer-events: none;
+    filter: blur(28px);
+    background:
+      linear-gradient(rgba(10, 10, 14, 0.18), rgba(10, 10, 14, 0.18)),
+      radial-gradient(40% 45% at 18% 20%, #1c3fb4 0%, transparent 70%),
+      radial-gradient(45% 50% at 85% 30%, #2b8a9a 0%, transparent 72%),
+      radial-gradient(40% 40% at 70% 90%, #6f8a3a 0%, transparent 70%),
+      radial-gradient(35% 35% at 20% 85%, #4a4a2e 0%, transparent 70%);
+  }
+  .tidal::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0.45;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
 
   /* ---------------------------- welcome screen ---------------------------- */
@@ -956,6 +1195,10 @@
     .mode-switch__long,
     .mode-switch__description {
       display: none;
+    }
+    /* Finger-sized on phones. */
+    .mode-switch__option {
+      min-height: 44px;
     }
     .mode-switch__short {
       display: inline;

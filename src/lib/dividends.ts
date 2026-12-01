@@ -18,11 +18,7 @@ export function buildDividendForecast(
 
   const rows: DividendHoldingForecast[] = [];
   for (const holding of holdings) {
-    // Scoped to SGD-currency holdings — the Singapore-listed names you actually
-    // think of as "dividend stocks." A foreign payer like NVIDIA's token
-    // quarterly dividend doesn't belong in that picture.
-    if (holding.instrument.currency !== "SGD") continue;
-
+    // Every market counts, so this matches the Dividends page (before tax).
     const events = (dividendHistory[holding.instrument.id] ?? []).filter(
       (e) => new Date(`${e.date}T00:00:00Z`).getTime() >= since,
     );

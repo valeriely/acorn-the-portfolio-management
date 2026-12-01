@@ -16,6 +16,7 @@ import {
   NavAnalysis,
   NavDividends,
   NavEquity,
+  NavBonds,
   NavHoldings,
   NavOverview,
   NavTransactions,
@@ -29,8 +30,10 @@ const NAV = [
     heading: "Portfolio",
     items: [
       { href: "/", label: "Overview", Icon: NavOverview },
-      { href: "/holdings", label: "Holdings", Icon: NavHoldings },
       { href: "/analysis", label: "Analysis", Icon: NavAnalysis },
+      { href: "/bonds", label: "Bonds", Icon: NavBonds },
+      { href: "/holdings", label: "Stock holdings", Icon: NavHoldings },
+      { href: "/dividends", label: "Dividends", Icon: NavDividends },
       { href: "/equity", label: "Employer equity", Icon: NavEquity },
     ],
   },
@@ -38,7 +41,6 @@ const NAV = [
     heading: "Records",
     items: [
       { href: "/transactions", label: "Transactions", Icon: NavTransactions },
-      { href: "/dividends", label: "Dividends", Icon: NavDividends },
     ],
   },
 ];
@@ -92,7 +94,7 @@ function PixelAcorn() {
 
 function Wordmark() {
   return (
-    <Link href="/" className="group flex items-center gap-2.5 px-1">
+    <Link href="/" className="tap group flex items-center gap-2.5 px-1">
       <PixelAcorn />
       <span className="text-[13.5px] font-semibold tracking-[-0.022em] text-ink">Acorn</span>
     </Link>
@@ -234,7 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         {/* Brand and collapse */}
         <div className={`flex items-center justify-between gap-2 ${slim ? "lg:flex-col lg:gap-4" : ""}`}>
-          <Link href="/" className="group flex min-w-0 items-center gap-3 px-1" title="Acorn">
+          <Link href="/" className="group flex min-w-0 items-center gap-3 px-1 max-lg:min-h-11" title="Acorn">
             <PixelAcorn />
             <span className={`min-w-0 ${hideWhenSlim}`}>
               <span className="block text-[15px] font-semibold tracking-[-0.02em] text-ink">Acorn</span>
@@ -267,7 +269,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setEditingName(true)}
-                  className="cursor-pointer rounded-[4px] underline decoration-transparent decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:decoration-ink-3 focus-visible:decoration-ink-3"
+                  // Extra padding on phones grows the tap area to 44px without moving the text.
+                  className="cursor-pointer rounded-[4px] max-lg:py-[9px] underline decoration-transparent decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:decoration-ink-3 focus-visible:decoration-ink-3"
                   aria-label={`${name}. Change your name`}
                   title="Change your name"
                 >
@@ -283,11 +286,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           type="button"
           className={`btn btn-primary sidebar-gap w-full ${slim ? "lg:h-11 lg:px-0" : ""}`}
           onClick={() => openNew()}
-          title="New transaction"
-          aria-label="New transaction"
+          title="Add transaction"
+          aria-label="Add transaction"
         >
           <Plus />
-          <span className={hideWhenSlim}>New transaction</span>
+          <span className={hideWhenSlim}>Add transaction</span>
         </button>
 
         <nav className="sidebar-gap sidebar-nav flex flex-1 flex-col" aria-label="Main">
@@ -328,7 +331,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Wordmark />
           <button
             type="button"
-            className="btn btn-ghost h-8 w-8 px-0"
+            className="btn btn-ghost h-11 w-11 px-0"
             onClick={() => setNavOpen(true)}
             aria-label="Open menu"
           >

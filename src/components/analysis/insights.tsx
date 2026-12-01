@@ -1,9 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePortfolio } from "@/components/data-context";
 import type { Analysis, Slice } from "@/lib/analysis";
-import { money, percent } from "@/lib/format";
+import { ladder, portfolioTotals, todayIso } from "@/lib/bonds";
+import { money, percent, shortDate } from "@/lib/format";
 import { OTHER, SECTION, SERIES } from "@/lib/section-colors";
 import type { SeriesPoint } from "@/lib/types";
 
@@ -78,7 +80,7 @@ function Card({
       <button
         type="button"
         onClick={onLink}
-        className="relative z-10 mt-4 flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-ink transition-[gap] hover:gap-2.5"
+        className="tap relative z-10 mt-4 flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-ink transition-[gap] hover:gap-2.5"
       >
         {link} <span aria-hidden="true">→</span>
       </button>
@@ -153,6 +155,28 @@ function useValueAtRisk(total: number) {
   }, [points, total]);
 }
 
+/** The bond figures the Insights card needs, from the same maths as the Bonds page. */
+function useBondInsight() {
+  const { store, market } = usePortfolio();
+  return useMemo(() => {
+    const held = store?.bonds ?? [];
+    if (held.length === 0) return null;
+    const asOf = todayIso();
+    const totals = portfolioTotals(held, asOf, market?.fx);
+    if (totals.count === 0 || totals.weightedYtm === null || !totals.next) return null;
+    const years = ladder(held, asOf, market?.fx);
+    return {
+      ytm: totals.weightedYtm,
+      income: totals.annualIncome,
+      count: totals.count,
+      nextAmount: totals.next.principal,
+      nextDate: totals.next.date,
+      years,
+      maxYear: Math.max(...years.map((y) => y.principal), 1),
+    };
+  }, [store, market]);
+}
+
 export function Insights({ data, onOpen }: { data: Analysis; onOpen: (section: string) => void }) {
   const total = data.totalSGD;
   const var95 = useValueAtRisk(total);
@@ -167,14 +191,8 @@ export function Insights({ data, onOpen }: { data: Analysis; onOpen: (section: s
   const foreignPct = currencies.filter((c) => c.key !== "SGD").reduce((s, c) => s + c.pct, 0);
   const fxHit = (total * foreignPct) / 100 * 0.05;
 
-  // Biggest overweight sector against the benchmark.
-  const tilts = data.sectors.filter((s) => s.key !== "Unclassified" && s.benchmarkPct !== undefined);
-  const over = [...tilts].sort((a, b) => (b.tilt ?? 0) - (a.tilt ?? 0))[0];
-  const ratio = over && over.benchmarkPct ? over.pct / over.benchmarkPct : 0;
-  const absent = tilts
-    .filter((s) => (s.benchmarkPct ?? 0) >= 5 && s.pct < 1)
-    .map((s) => short(s.key).toLowerCase())
-    .slice(0, 2);
+  const bonds = useBondInsight();
+  const router = useRouter();
 
   const c = data.concentration;
   const top3 = c.holdings.slice(0, 3);
@@ -238,39 +256,50 @@ export function Insights({ data, onOpen }: { data: Analysis; onOpen: (section: s
       </Card>
 
       <Card
-        color={SECTION.sector}
-        explain="An index is like an average of the whole market. Holding much more of one industry than the index is a bet on it: bigger wins if it does well, bigger falls if it doesn’t."
-        eyebrow={`Vs ${data.benchmark.label}`}
-        title={over && ratio >= 1.15 ? `${short(over.key)} is ${ratio.toFixed(ratio >= 3 ? 0 : 1)}× the index` : "Close to the index"}
+        color={SECTION.bonds}
+        explain="A bond is a loan you make to a government or company. It pays you a fixed amount (the coupon) along the way, then hands back the full face value on a set date. The yield is your yearly return if you keep it until then."
+        eyebrow="Bonds"
+        title={bonds ? `${percent(bonds.ytm * 100, { decimals: 2 })} a year` : "No bonds yet"}
         body={
-          over ? (
+          bonds ? (
             <>
-              {over.key} is {pct0(over.pct)} of your portfolio, against {pct0(over.benchmarkPct ?? 0)} of the{" "}
-              {data.benchmark.label} index.
-              {absent.length > 0 && ` ${absent.map((a) => a[0].toUpperCase() + a.slice(1)).join(" and ")} ${absent.length > 1 ? "are" : "is"} almost absent.`}
+              What your {bonds.count} bond holding{bonds.count === 1 ? "" : "s"} earn if kept to maturity, with S${" "}
+              {money(bonds.income, "SGD", { decimals: 0 })} of coupons a year. Next S${" "}
+              {money(bonds.nextAmount, "SGD", { decimals: 0 })} back on {shortDate(bonds.nextDate)}.
             </>
           ) : (
-            "Not enough classified holdings to compare."
+            "Add a bond to see its income, its yield and when your money comes back."
           )
         }
-        link="See benchmark tilt"
-        onLink={() => onOpen("sector")}
+        link={bonds ? "See your harvest" : "Add a bond"}
+        onLink={() => router.push("/bonds?view=harvest")}
       >
-        {over && (
-          <div className="flex h-[56px] items-end justify-center gap-16">
-            {[
-              { label: "You", pct: over.pct, color: SECTION.sector },
-              { label: "Index", pct: over.benchmarkPct ?? 0, color: MUTED },
-            ].map((b) => (
-              <div key={b.label} className="flex flex-col items-center gap-1.5">
+        {bonds && (
+          <>
+            <div
+              className="flex h-[48px] items-end gap-1"
+              role="img"
+              aria-label={`Face value back by year: ${bonds.years
+                .map((y) => `${y.year} S$ ${money(y.principal, "SGD", { decimals: 0 })}`)
+                .join(", ")}`}
+            >
+              {bonds.years.map((y) => (
                 <span
-                  className="w-6 rounded-t-[3px]"
-                  style={{ height: `${Math.max(4, (b.pct / Math.max(over.pct, over.benchmarkPct ?? 0, 1)) * 40)}px`, background: b.color }}
+                  key={y.year}
+                  className="flex-1 rounded-t-[3px]"
+                  style={{
+                    height: `${y.principal > 0 ? Math.max(6, (y.principal / bonds.maxYear) * 48) : 3}px`,
+                    background: y.principal > 0 ? SECTION.bonds : MUTED,
+                  }}
                 />
-                <span className="text-[11px] text-ink-3">{b.label}</span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+            <div className="mt-1.5 flex justify-between text-[11px] text-ink-3">
+              <span>{bonds.years[0]?.year}</span>
+              <span>Face value back by year</span>
+              <span>{bonds.years.at(-1)?.year}</span>
+            </div>
+          </>
         )}
       </Card>
 
@@ -300,7 +329,7 @@ export function Insights({ data, onOpen }: { data: Analysis; onOpen: (section: s
                 className="w-full max-w-[40px] rounded-t-[3px]"
                 style={{ height: `${Math.max(4, (b.pct / conMax) * 40)}px`, background: b.label === "Rest" ? MUTED : SECTION.concentration }}
               />
-              <span className="text-[10.5px] text-ink-3">{b.label}</span>
+              <span className="text-[11px] text-ink-3">{b.label}</span>
             </div>
           ))}
         </div>
@@ -372,7 +401,7 @@ export function Insights({ data, onOpen }: { data: Analysis; onOpen: (section: s
           {years.slice(-5).map((y) => (
             <div key={y.year} className="flex flex-1 flex-col items-center gap-1.5">
               <span className="w-full max-w-[40px] rounded-t-[3px]" style={{ height: `${Math.max(4, (y.totalSGD / divMax) * 40)}px`, background: SECTION.dividends }} />
-              <span className="text-[10.5px] text-ink-3">{y.year}</span>
+              <span className="text-[11px] text-ink-3">{y.year}</span>
             </div>
           ))}
         </div>

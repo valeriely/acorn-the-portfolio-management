@@ -22,28 +22,55 @@ const Owl = () => (
   </svg>
 );
 
-const OPTIONS: Array<{ key: ViewMode; Icon: () => ReactElement; persona: string; short: string; description: string }> = [
+export interface SwitchOption<T extends string> {
+  key: T;
+  Icon: () => ReactElement;
+  /** Bold name, e.g. "Squirrel mode". */
+  persona: string;
+  /** The name alone, shown on phones. */
+  short: string;
+  /** What it gives you, e.g. "Quick look". */
+  description: string;
+}
+
+const OPTIONS: Array<SwitchOption<ViewMode>> = [
   { key: "squirrel", Icon: Squirrel, persona: "Squirrel mode", short: "Squirrel", description: "Quick look" },
   { key: "owl", Icon: Owl, persona: "Owl mode", short: "Owl", description: "Deep dive" },
 ];
 
-/** Compact segmented switch between the two Insights views.
-    Tab focuses the selected option; arrow keys move between them. */
+/** The Insights switch between Squirrel and Owl mode. */
 export function ModeSwitch({ value, onChange }: { value: ViewMode; onChange: (next: ViewMode) => void }) {
+  return <PersonaSwitch label="View mode" options={OPTIONS} value={value} onChange={onChange} />;
+}
+
+/** Compact pill switch between two or more views, each with an icon, a name
+    and a short description (only the name on phones). Also used by Bonds.
+    Tab focuses the selected option; arrow keys move between them. */
+export function PersonaSwitch<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Array<SwitchOption<T>>;
+  value: T;
+  onChange: (next: T) => void;
+}) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    const next = (index + step + OPTIONS.length) % OPTIONS.length;
-    onChange(OPTIONS[next].key);
+    const next = (index + step + options.length) % options.length;
+    onChange(options[next].key);
     refs.current[next]?.focus();
   };
 
   return (
-    <div role="radiogroup" aria-label="View mode" className="mode-switch">
-      {OPTIONS.map(({ key, Icon, persona, short, description }, index) => {
+    <div role="radiogroup" aria-label={label} className="mode-switch">
+      {options.map(({ key, Icon, persona, short, description }, index) => {
         const on = value === key;
         return (
           <button

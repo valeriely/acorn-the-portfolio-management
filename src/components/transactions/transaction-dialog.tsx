@@ -1,5 +1,6 @@
 "use client";
 
+import { useBondDialog } from "@/components/bonds/bond-dialog-provider";
 import { Celebration } from "@/components/celebration";
 import { InstrumentPicker } from "@/components/ui/instrument-picker";
 import {
@@ -28,6 +29,21 @@ import type { Currency, Transaction, TxType } from "@/lib/types";
 --------------------------------------------------------------------------- */
 
 const CURRENCIES: Currency[] = ["SGD", "USD", "HKD", "EUR", "GBP", "JPY", "AUD"];
+
+/** What the form is adding, so its title and button say so ("Add an RSU vest")
+ *  instead of a generic "Add a transaction". Follows the type as it changes. */
+const ADD_NAMES: Record<TxType, { noun: string; withArticle: string }> = {
+  BUY: { noun: "purchase", withArticle: "a purchase" },
+  SELL: { noun: "sale", withArticle: "a sale" },
+  DIVIDEND: { noun: "dividend", withArticle: "a dividend" },
+  RSU_VEST: { noun: "RSU vest", withArticle: "an RSU vest" },
+  TAX_WITHHOLDING: { noun: "tax withholding", withArticle: "tax withholding" },
+  SPLIT: { noun: "stock split", withArticle: "a stock split" },
+  FEE: { noun: "fee", withArticle: "a fee or adjustment" },
+};
+
+/** "Bond" in the type list opens the bond form instead. */
+const BOND_CHOICE = "__bond";
 
 const TYPE_ORDER: TxType[] = ["BUY", "SELL", "DIVIDEND", "RSU_VEST", "TAX_WITHHOLDING", "SPLIT", "FEE"];
 
@@ -208,6 +224,7 @@ function TransactionDialog({
 }) {
   const { store, market } = usePortfolio();
   const { run, pending } = useAction();
+  const bondDialog = useBondDialog();
   const [form, setForm] = useState<FormState>(emptyForm);
   const [instrumentDialog, setInstrumentDialog] = useState(false);
   const [autofilling, setAutofilling] = useState(false);
@@ -431,7 +448,7 @@ function TransactionDialog({
       <Modal
         open={open}
         onClose={onClose}
-        title={editing ? "Edit transaction" : "Record a transaction"}
+        title={editing ? `Edit ${ADD_NAMES[form.type].noun}` : `Add ${ADD_NAMES[form.type].withArticle}`}
         description={shape.blurb}
         width={660}
         footer={
@@ -448,7 +465,7 @@ function TransactionDialog({
               onClick={submit}
               disabled={problems.length > 0 || pending}
             >
-              {pending ? "Saving…" : editing ? "Save changes" : "Record transaction"}
+              {pending ? "Saving…" : editing ? "Save changes" : `Add ${ADD_NAMES[form.type].noun}`}
             </button>
           </>
         }
@@ -456,12 +473,25 @@ function TransactionDialog({
         <FormSection title="Transaction">
           <FormGrid columns={3}>
             <Field label="Type">
-              <select className="input" value={form.type} onChange={(e) => set("type", e.target.value as TxType)}>
+              <select
+                className="input"
+                value={form.type}
+                onChange={(e) => {
+                  // Bonds have their own form: hand over to it.
+                  if (e.target.value === BOND_CHOICE) {
+                    onClose();
+                    bondDialog.openAdd();
+                    return;
+                  }
+                  set("type", e.target.value as TxType);
+                }}
+              >
                 {TYPE_ORDER.map((type) => (
                   <option key={type} value={type}>
                     {TX_LABELS[type]}
                   </option>
                 ))}
+                {!editing && <option value={BOND_CHOICE}>Bond</option>}
               </select>
             </Field>
             <Field label="Date">
@@ -509,9 +539,9 @@ function TransactionDialog({
                   type="button"
                   className="btn shrink-0 px-2.5"
                   onClick={() => setInstrumentDialog(true)}
-                  title="Add a new instrument"
+                  title="Add an instrument"
                 >
-                  New
+                  Add
                 </button>
               </div>
             </Field>
@@ -542,7 +572,7 @@ function TransactionDialog({
               >
                 <div className="flex gap-2">
                   <input
-                    className="input num-input"
+                    className="input num-input min-w-0 flex-1"
                     type="number"
                     step="any"
                     min="0"

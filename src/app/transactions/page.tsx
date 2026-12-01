@@ -1,27 +1,45 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePortfolio } from "@/components/data-context";
-import { TransactionsTable, amountSGD } from "@/components/transactions/transactions-table";
+import { TransactionsTable, amountSGD, bondAmountSGD } from "@/components/transactions/transactions-table";
 import { useTransactionDialog } from "@/components/transactions/transaction-dialog";
-import { Close, Plus, Search } from "@/components/ui/icons";
-import { EmptyState, PageHeader, Skeleton } from "@/components/ui/primitives";
+import { Close, Search } from "@/components/ui/icons";
+import { EmptyState, PageHeader, PrimaryAction, Skeleton } from "@/components/ui/primitives";
 import { money, TX_LABELS } from "@/lib/format";
 import type { TxType } from "@/lib/types";
 
 const TYPES: TxType[] = ["BUY", "SELL", "DIVIDEND", "RSU_VEST", "TAX_WITHHOLDING", "SPLIT", "FEE"];
+/** Bond purchases sit in the same list, under their own type. */
+const BOND = "BOND";
+type TypeFilter = "" | TxType | typeof BOND;
 
 export default function TransactionsPage() {
-  const { store, loading } = usePortfolio();
+  const { store, market, loading } = usePortfolio();
   const { openNew } = useTransactionDialog();
 
   const [query, setQuery] = useState("");
-  const [type, setType] = useState<"" | TxType>("");
+  const [type, setType] = useState<TypeFilter>("");
+
+  // Links can open the list filtered: /transactions?type=dividend (or bond, buy…).
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("type")?.toUpperCase().replace(/-/g, "_");
+    if (wanted && (wanted === BOND || (TYPES as string[]).includes(wanted))) setType(wanted as TypeFilter);
+  }, []);
 
   const instruments = store?.instruments ?? [];
 
+  const filteredBonds = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (type && type !== BOND) return [];
+    return (store?.bonds ?? []).filter(
+      (b) => !term || [b.code, b.issuer, b.isin, "bond"].filter(Boolean).join(" ").toLowerCase().includes(term),
+    );
+  }, [store, query, type]);
+
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
+    if (type === BOND) return [];
     return (store?.transactions ?? [])
       .filter((tx) => {
         if (type && tx.type !== type) return false;
@@ -39,19 +57,20 @@ export default function TransactionsPage() {
       });
   }, [store, instruments, query, type]);
 
-  const net = filtered.reduce((sum, tx) => sum + amountSGD(tx), 0);
+  const net =
+    filtered.reduce((sum, tx) => sum + amountSGD(tx), 0) +
+    filteredBonds.reduce((sum, b) => sum + bondAmountSGD(b, market?.fx), 0);
+  const count = filtered.length + filteredBonds.length;
+  const hasAny = (store?.transactions ?? []).length + (store?.bonds ?? []).length > 0;
   const filtersActive = Boolean(query || type);
 
   return (
     <div>
       <PageHeader
         title="Transactions"
-        description="The source of truth for every figure in this dashboard. Edit or delete an entry and all the numbers that depend on it are recalculated."
+        description="Every buy, sale and payment you've recorded, all in one place."
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => openNew()}>
-            <Plus />
-            New transaction
-          </button>
+          <PrimaryAction onClick={() => openNew()}>Add transaction</PrimaryAction>
         }
       />
 
@@ -68,13 +87,14 @@ export default function TransactionsPage() {
           />
         </div>
 
-        <select className="input w-full sm:w-[172px]" value={type} onChange={(event) => setType(event.target.value as TxType | "")}>
+        <select className="input w-full sm:w-[172px]" value={type} onChange={(event) => setType(event.target.value as TypeFilter)}>
           <option value="">All types</option>
           {TYPES.map((value) => (
             <option key={value} value={value}>
               {TX_LABELS[value]}
             </option>
           ))}
+          <option value={BOND}>Bond</option>
         </select>
 
         {filtersActive && (
@@ -92,8 +112,8 @@ export default function TransactionsPage() {
         )}
 
         <p className="ml-auto text-[11.5px] text-ink-4">
-          {filtered.length} {filtered.length === 1 ? "entry" : "entries"}
-          {filtered.length > 0 && Math.abs(net) > 0.5 && (
+          {count} {count === 1 ? "entry" : "entries"}
+          {count > 0 && Math.abs(net) > 0.5 && (
             <>
               {" · net "}
               <span className="tnum">
@@ -111,17 +131,15 @@ export default function TransactionsPage() {
               <Skeleton key={i} className="h-5 w-full" />
             ))}
           </div>
-        ) : (store?.transactions ?? []).length === 0 ? (
+        ) : !hasAny ? (
           <EmptyState
             title="No transactions yet"
             description="Record a purchase, a vest or a dividend. Holdings, average cost and profit are all derived from what you enter here."
             action={
-              <button type="button" className="btn btn-primary" onClick={() => openNew({ type: "BUY" })}>
-                Record your first transaction
-              </button>
+              <PrimaryAction onClick={() => openNew({ type: "BUY" })}>Add transaction</PrimaryAction>
             }
           />
-        ) : filtered.length === 0 ? (
+        ) : count === 0 ? (
           <EmptyState
             title="Nothing matches those filters"
             description="Try a different search term or type."
@@ -139,7 +157,7 @@ export default function TransactionsPage() {
             }
           />
         ) : (
-          <TransactionsTable transactions={filtered} />
+          <TransactionsTable transactions={filtered} bonds={filteredBonds} />
         )}
       </section>
 

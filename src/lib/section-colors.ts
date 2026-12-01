@@ -10,6 +10,7 @@ export const SECTION = {
   concentration: "var(--color-s7)", // violet
   risk: "var(--color-s5)", // pink
   dividends: "var(--color-s4)", // amber
+  bonds: "var(--color-bond-coupon)", // teal, as on the Bonds page
 } as const;
 
 /** Segments of a breakdown bar, in order — same as the Holdings chart. */

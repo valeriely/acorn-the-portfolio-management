@@ -322,12 +322,12 @@ export function GrantDialog({
       }
     >
       {!editing && (
-        <div className="mb-5 flex items-center justify-between gap-4 rounded-lg border border-line bg-white/[0.015] px-3.5 py-3">
-          <div>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border border-line bg-white/[0.015] px-3.5 py-3">
+          <div className="min-w-0 flex-1 basis-[240px]">
             <p className="text-[12.5px] font-medium text-ink">
               {bulk ? "Already fully vested" : "I know the vesting schedule"}
             </p>
-            <p className="mt-0.5 text-[11.5px] text-ink-4">
+            <p className="mt-0.5 text-[12px] text-ink-2">
               {bulk
                 ? "One approximate date. We'll record the vest for you — no separate step needed."
                 : "Exact grant date and tranche dates, for equity still partly unvested."}
@@ -419,7 +419,7 @@ export function GrantDialog({
             <Field label="Price per share at vesting" hint={priceHint ?? "Leave blank and use Fetch for the closing price on that date."}>
               <div className="flex gap-2">
                 <input
-                  className="input num-input"
+                  className="input num-input min-w-0 flex-1"
                   type="number"
                   step="any"
                   min="0"

@@ -1,79 +1,71 @@
 "use client";
 
-import { useMemo } from "react";
-import { usePortfolio } from "@/components/data-context";
-import { DividendPanel } from "@/components/overview/dividend-panel";
-import { amountSGD, TransactionsTable } from "@/components/transactions/transactions-table";
+import { useState } from "react";
+import { GoalCard, YearsCard } from "@/components/dividends/goal-cards";
+import { GoalDialog } from "@/components/dividends/goal-dialog";
+import { KeepCard, PayersTable } from "@/components/dividends/keep-and-payers";
+import { PayoutsCard } from "@/components/dividends/payouts-card";
+import { useDividendIncome } from "@/components/dividends/use-dividend-income";
 import { useTransactionDialog } from "@/components/transactions/transaction-dialog";
-import { Plus } from "@/components/ui/icons";
-import { EmptyState, PageHeader, PanelHeader, Skeleton } from "@/components/ui/primitives";
-import { money } from "@/lib/format";
+import { EmptyState, PageHeader, PrimaryAction, Skeleton } from "@/components/ui/primitives";
 
 export default function DividendsPage() {
-  const { store, loading } = usePortfolio();
+  const data = useDividendIncome();
   const { openNew } = useTransactionDialog();
-
-  const received = useMemo(
-    () =>
-      (store?.transactions ?? [])
-        .filter((tx) => tx.type === "DIVIDEND")
-        .sort((a, b) => (a.date > b.date ? -1 : 1)),
-    [store],
-  );
-
-  const totalReceivedSGD = received.reduce((sum, tx) => sum + amountSGD(tx), 0);
+  const [editingGoal, setEditingGoal] = useState(false);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div>
       <PageHeader
         title="Dividends"
-        description="Projected passive income from what each holding actually pays, alongside the payments you've recorded yourself."
-        actions={
-          <button type="button" className="btn btn-primary" onClick={() => openNew({ type: "DIVIDEND" })}>
-            <Plus />
-            Record a dividend
-          </button>
-        }
+        description="Your dividend income: how close you are to your goal, and what's coming in."
+        actions={<PrimaryAction onClick={() => openNew({ type: "DIVIDEND" })}>Add dividend</PrimaryAction>}
       />
 
-      <DividendPanel />
-
-      <section className="panel" aria-label="Recorded payments">
-        <PanelHeader
-          className="px-5 pb-4 pt-5"
-          title="Recorded payments"
-          description="Every dividend you've logged as a transaction — this is what actually arrived, not a projection."
-          action={
-            received.length > 0 && (
-              <p className="whitespace-nowrap text-[11.5px] text-ink-4">
-                {received.length} {received.length === 1 ? "payment" : "payments"} · S$
-                {money(totalReceivedSGD, "SGD")} total
-              </p>
-            )
-          }
-        />
-        <div className="border-t border-line">
-          {loading ? (
-            <div className="flex flex-col gap-3 p-5">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-5 w-full" />
-              ))}
-            </div>
-          ) : received.length === 0 ? (
-            <EmptyState
-              title="No dividends recorded yet"
-              description="Log each payment as it arrives and it'll show up here, compared against the projection above."
-              action={
-                <button type="button" className="btn btn-primary" onClick={() => openNew({ type: "DIVIDEND" })}>
-                  Record a dividend
-                </button>
-              }
-            />
-          ) : (
-            <TransactionsTable transactions={received} />
-          )}
+      {data.failed && !data.ready ? (
+        <section className="panel rounded-2xl">
+          <EmptyState
+            title="Payout history isn't available right now"
+            description="Your logged dividends are safe. Try again in a little while."
+          />
+        </section>
+      ) : !data.ready ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {[0, 1].map((i) => (
+            <section key={i} className="panel rounded-2xl p-6">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="mt-4 h-10 w-56" />
+              <Skeleton className="mt-5 h-3.5 w-full" />
+            </section>
+          ))}
         </div>
-      </section>
+      ) : (
+        <div className="flex flex-col gap-6">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <GoalCard data={data} onEditGoal={() => setEditingGoal(true)} />
+            <YearsCard data={data} />
+          </div>
+          <PayoutsCard data={data} />
+          {data.paying.length > 0 && <KeepCard data={data} />}
+          {data.paying.length > 0 ? (
+            <PayersTable data={data} />
+          ) : (
+            <section className="panel rounded-2xl">
+              <EmptyState
+                title="Nothing you own pays dividends yet"
+                description="When you hold shares that pay out, they'll show up here with what each one pays you."
+              />
+            </section>
+          )}
+          <p className="text-[13px] leading-relaxed text-ink-2">
+            Estimates use last year&rsquo;s payouts × the shares you own today. Companies can change what they pay. Own
+            a stock before its ex-dividend date to get the next payout; the cash usually arrives two to four weeks later,
+            so pay dates here are estimates.
+          </p>
+        </div>
+      )}
+
+      <GoalDialog open={editingGoal} onClose={() => setEditingGoal(false)} data={data} />
     </div>
   );
 }

@@ -72,7 +72,7 @@ export function VestingTimeline({ bars, height = 190 }: { bars: VestBar[]; heigh
               y={y(tick)}
               textAnchor="end"
               dominantBaseline="middle"
-              className="fill-ink-4 text-[10.5px]"
+              className="fill-ink-4 text-[11px]"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
               {tick.toLocaleString("en-SG")}
@@ -105,14 +105,14 @@ export function VestingTimeline({ bars, height = 190 }: { bars: VestBar[]; heigh
                     L${centre + barWidth / 2 - radius} ${y(bar.shares)}
                     Q${centre + barWidth / 2} ${y(bar.shares)} ${centre + barWidth / 2} ${y(bar.shares) + radius}
                     L${centre + barWidth / 2} ${PAD.top + plotHeight} Z`}
-                fill={bar.vested ? "var(--color-accent)" : "transparent"}
+                fill={bar.vested ? "var(--color-equity-held)" : "transparent"}
                 stroke={bar.vested ? "none" : "var(--color-accent)"}
                 strokeWidth={bar.vested ? 0 : 1.25}
-                strokeOpacity={0.6}
+                strokeDasharray={bar.vested ? undefined : "3 2"}
                 pointerEvents="none"
               />
               {index % showEvery === 0 && (
-                <text x={centre} y={height - 10} textAnchor="middle" className="fill-ink-4 text-[10.5px]">
+                <text x={centre} y={height - 10} textAnchor="middle" className="fill-ink-4 text-[11px]">
                   {monthYear(bar.date)}
                 </text>
               )}
@@ -149,13 +149,13 @@ export function VestingTimeline({ bars, height = 190 }: { bars: VestBar[]; heigh
       <ul className="mt-3 flex items-center gap-4 pl-[44px]">
         <li className="flex items-center gap-1.5">
           <svg width="9" height="9" aria-hidden="true">
-            <rect width="9" height="9" rx="2" fill="var(--color-accent)" />
+            <rect width="9" height="9" rx="2" fill="var(--color-equity-held)" />
           </svg>
           <span className="text-[11.5px] text-ink-3">Vested</span>
         </li>
         <li className="flex items-center gap-1.5">
           <svg width="9" height="9" aria-hidden="true">
-            <rect x="0.6" y="0.6" width="7.8" height="7.8" rx="1.6" fill="none" stroke="var(--color-accent)" strokeOpacity="0.6" strokeWidth="1.2" />
+            <rect x="0.6" y="0.6" width="7.8" height="7.8" rx="1.6" fill="none" stroke="var(--color-accent)" strokeWidth="1.2" strokeDasharray="2 1.5" />
           </svg>
           <span className="text-[11.5px] text-ink-3">Scheduled</span>
         </li>
