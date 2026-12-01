@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { BOND_MESSAGES, Celebration } from "@/components/celebration";
 import { useAction } from "@/components/data-context";
 import { describedBy, Field, FormDivider, FormGrid, FormSection } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
@@ -172,6 +173,8 @@ export function BondDialog({
   const [locked, setLocked] = useState(false);
   const lookupAbort = useRef<AbortController | null>(null);
   const { run, pending } = useAction();
+  // Set after a new bond is saved: the summary line to celebrate.
+  const [celebrate, setCelebrate] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -317,7 +320,15 @@ export function BondDialog({
       (send) => (bond ? send<Bond>(`/api/bonds/${bond.id}`, "PATCH", body) : send<Bond>("/api/bonds", "POST", body)),
       { success: bond ? "Bond updated" : "Bond added" },
     );
-    if (saved) onClose();
+    if (!saved) return;
+    if (!bond) {
+      const back = preview.back;
+      setCelebrate(
+        `${body.quantity} × ${body.code || body.issuer}` +
+          (back !== null ? ` · ${amount(back, ccy)} back on ${shortDate(body.maturityDate)}` : ""),
+      );
+    }
+    onClose();
   };
 
   /* -------------------------------- render -------------------------------- */
@@ -345,6 +356,8 @@ export function BondDialog({
     : undefined;
 
   return (
+    <>
+    {celebrate && <Celebration summary={celebrate} messages={BOND_MESSAGES} onClose={() => setCelebrate(null)} />}
     <Modal
       open={open}
       onClose={onClose}
@@ -594,5 +607,6 @@ export function BondDialog({
         </div>
       </form>
     </Modal>
+    </>
   );
 }

@@ -233,10 +233,22 @@ export default function AnalysisPage() {
     setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   };
 
+  // Read inside load() without making it re-run on every data refresh.
+  const storeRef = useRef(store);
+  storeRef.current = store;
+
   const load = useCallback(async () => {
     try {
-      // First visit: fill in any missing sectors, regions and fund profiles.
-      if (!classified.current) {
+      // First visit: fill in any missing sectors, regions and fund profiles,
+      // but only when something actually needs it. (The sample data ships
+      // classified, so the demo skips this lookup and loads straight away.)
+      const current = storeRef.current;
+      const needsClassifying = (current?.instruments ?? []).some((i) =>
+        i.kind === "etf" ? !i.fund : !i.sector || !i.region,
+      );
+      // Decide once the portfolio has loaded (load runs again when it does).
+      if (current && !classified.current) classified.current = !needsClassifying;
+      if (current && !classified.current) {
         classified.current = true;
         const res = await fetch("/api/classify", { method: "POST" });
         // New tags: reload portfolio data too, so the map and the analysis

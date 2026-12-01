@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { Celebration, GOAL_MESSAGES } from "@/components/celebration";
 import { PrimaryAction } from "@/components/ui/primitives";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { goalProgress, type DividendGoal } from "@/lib/dividend-income";
@@ -19,8 +21,33 @@ const pct = (fraction: number, decimals = 1) => `${(fraction * 100).toFixed(deci
 
 /* ----------------------------------- goal ----------------------------------- */
 
+/** Remembers which goal was celebrated, so it's once per goal, not per visit. */
+const CELEBRATED_KEY = "acorn:goal-celebrated";
+
 export function GoalCard({ data, onEditGoal }: { data: DividendIncome; onEditGoal: () => void }) {
   const goal = data.goal;
+  const [celebrate, setCelebrate] = useState<string | null>(null);
+  const reached = goal ? goalProgress(goal, data.incomeFor(goal.afterTax, goal.includeCoupons).annual, null, data.asOf).reached : false;
+  const goalKey = goal ? `${goal.amount}/${goal.period}/${goal.afterTax}/${goal.includeCoupons}` : "";
+  useEffect(() => {
+    if (!goal || !reached) return;
+    try {
+      if (localStorage.getItem(CELEBRATED_KEY) === goalKey) return;
+      localStorage.setItem(CELEBRATED_KEY, goalKey);
+    } catch {
+      /* can't remember: celebrate anyway */
+    }
+    const { annual } = data.incomeFor(goal.afterTax, goal.includeCoupons);
+    const per = goal.period === "year" ? "a year" : "a month";
+    const now = goal.period === "year" ? annual : annual / 12;
+    setCelebrate(`Your dividends now pay ${sgd(now)} ${per}, against a goal of ${sgd(goal.amount)}.`);
+    // Only when the goal or whether it's reached changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reached, goalKey]);
+  const party = celebrate && (
+    <Celebration summary={celebrate} messages={GOAL_MESSAGES} onClose={() => setCelebrate(null)} />
+  );
+
   if (!goal) {
     return (
       <section className="panel flex flex-col justify-center rounded-2xl p-6" aria-labelledby="goal-title">
@@ -48,6 +75,7 @@ export function GoalCard({ data, onEditGoal }: { data: DividendIncome; onEditGoa
 
   return (
     <section className="panel rounded-2xl p-6" aria-labelledby="goal-title">
+      {party}
       {/* Titled like the other cards: a heading, then a grey line under it. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

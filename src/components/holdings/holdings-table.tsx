@@ -157,7 +157,74 @@ export function StockHoldingsTable({
 
   return (
     <>
-      <div className="overflow-x-auto">
+      {/* Phones: a list with the two numbers that matter, instead of a wide
+          table that hides them off to the side. Tap a row for the detail. */}
+      <div className="sm:hidden">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
+          <label htmlFor="holdings-sort" className="text-[13px] text-ink-2">
+            Sort by
+          </label>
+          <select
+            id="holdings-sort"
+            className="input h-11 w-auto pr-8 text-[16px]"
+            value={`${sort.key}:${sort.dir}`}
+            onChange={(e) => {
+              const [key, dir] = e.target.value.split(":") as [SortKey, SortDir];
+              setSort({ key, dir });
+            }}
+          >
+            <option value="worth:desc">Worth now, biggest first</option>
+            <option value="change:desc">Up the most</option>
+            <option value="change:asc">Down the most</option>
+            <option value="paid:desc">You paid, most first</option>
+            <option value="holding:asc">Name, A to Z</option>
+          </select>
+        </div>
+        <ul>
+          {visible.map((h) => {
+            const id = h.instrument.id;
+            const ccy = h.instrument.currency;
+            const colour = colours.get(id);
+            const up = (local ? h.unrealizedLocal : h.unrealizedSGD) >= 0;
+            return (
+              <li key={id} className="border-b border-line-faint last:border-b-0">
+                <Link href={`/holdings/${id}`} className="row-hover flex min-h-[64px] items-center gap-3 px-4 py-3">
+                  <span
+                    aria-hidden="true"
+                    className="h-9 w-1 shrink-0 rounded-full"
+                    style={{ background: colour === undefined ? "var(--color-holding-other)" : `var(--color-holding-${colour + 1})` }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Ticker symbol={h.instrument.ticker} />
+                      {h.rsuQuantity > 0 && <RsuTag />}
+                      {h.priceIsStale && (
+                        <span className="shrink-0 text-s4" title="Live price unavailable — showing the last known price">
+                          <Warning />
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-1 block truncate text-[13px] text-ink-2">{h.instrument.name}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="tnum block text-[15px] font-semibold text-ink">
+                      {local ? inCurrency(h.marketValueLocal, ccy) : `S$${wholeSgd(h.marketValueSGD)}`}
+                    </span>
+                    <span className={`tnum mt-1 block text-[13px] ${up ? "text-pos" : "text-neg"}`}>
+                      {up ? "+" : "−"}
+                      {local ? inCurrency(h.unrealizedLocal, ccy) : `S$${wholeSgd(Math.abs(h.unrealizedSGD))}`}
+                      {" · "}
+                      {percent(h.unrealizedPct, { sign: true, decimals: 1 })}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="hidden overflow-x-auto sm:block">
         <table className="grid-table stock-table sticky-first table-fixed min-w-[900px]">
           <caption className="sr-only">
             Your stocks and ETFs, sorted by {COLUMNS.find((c) => c.key === sort.key)?.label},{" "}

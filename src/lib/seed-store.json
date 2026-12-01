@@ -8,7 +8,13 @@
       "name": "NVIDIA Corporation",
       "exchange": "NasdaqGS",
       "currency": "USD",
-      "kind": "stock"
+      "kind": "stock",
+      "sector": "Information Technology",
+      "region": "United States",
+      "classifiedBy": {
+        "sector": "auto",
+        "region": "auto"
+      }
     },
     {
       "id": "MSFT",
@@ -17,7 +23,13 @@
       "name": "Microsoft Corporation",
       "exchange": "NasdaqGS",
       "currency": "USD",
-      "kind": "stock"
+      "kind": "stock",
+      "sector": "Information Technology",
+      "region": "United States",
+      "classifiedBy": {
+        "sector": "auto",
+        "region": "auto"
+      }
     },
     {
       "id": "AAPL",
@@ -26,7 +38,13 @@
       "name": "Apple Inc.",
       "exchange": "NasdaqGS",
       "currency": "USD",
-      "kind": "stock"
+      "kind": "stock",
+      "sector": "Information Technology",
+      "region": "United States",
+      "classifiedBy": {
+        "sector": "auto",
+        "region": "auto"
+      }
     },
     {
       "id": "TSLA",
@@ -35,7 +53,13 @@
       "name": "Tesla, Inc.",
       "exchange": "NasdaqGS",
       "currency": "USD",
-      "kind": "stock"
+      "kind": "stock",
+      "sector": "Consumer Discretionary",
+      "region": "United States",
+      "classifiedBy": {
+        "sector": "auto",
+        "region": "auto"
+      }
     },
     {
       "id": "VOO",
@@ -44,7 +68,11 @@
       "name": "Vanguard S&P 500 ETF",
       "exchange": "NYSE Arca",
       "currency": "USD",
-      "kind": "etf"
+      "kind": "etf",
+      "fund": "sp500",
+      "classifiedBy": {
+        "fund": "auto"
+      }
     },
     {
       "id": "VWRA",
@@ -53,7 +81,11 @@
       "name": "Vanguard FTSE All-World UCITS ETF",
       "exchange": "LSE",
       "currency": "USD",
-      "kind": "etf"
+      "kind": "etf",
+      "fund": "allworld",
+      "classifiedBy": {
+        "fund": "auto"
+      }
     },
     {
       "id": "D05",
@@ -62,7 +94,13 @@
       "name": "DBS Group Holdings Ltd",
       "exchange": "SGX",
       "currency": "SGD",
-      "kind": "stock"
+      "kind": "stock",
+      "sector": "Financials",
+      "region": "Singapore",
+      "classifiedBy": {
+        "sector": "auto",
+        "region": "auto"
+      }
     },
     {
       "id": "ES3",
@@ -71,7 +109,11 @@
       "name": "SPDR Straits Times Index ETF",
       "exchange": "SGX",
       "currency": "SGD",
-      "kind": "etf"
+      "kind": "etf",
+      "fund": "sti",
+      "classifiedBy": {
+        "fund": "auto"
+      }
     },
     {
       "id": "0700",
@@ -80,7 +122,13 @@
       "name": "Tencent Holdings Ltd",
       "exchange": "HKEX",
       "currency": "HKD",
-      "kind": "stock"
+      "kind": "stock",
+      "sector": "Communication Services",
+      "region": "China & Hong Kong",
+      "classifiedBy": {
+        "sector": "auto",
+        "region": "auto"
+      }
     }
   ],
   "transactions": [
@@ -1094,5 +1142,12 @@
       "nextCallDate": null,
       "lookupSource": null
     }
-  ]
+  ],
+  "dividendGoal": {
+    "amount": 600,
+    "period": "month",
+    "targetYear": 2031,
+    "afterTax": true,
+    "includeCoupons": false
+  }
 }
