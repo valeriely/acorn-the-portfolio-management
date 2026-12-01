@@ -8,10 +8,12 @@ import { DividendPanelView, useDividendForecast } from "@/components/overview/di
 import { EquityCard } from "@/components/overview/equity-card";
 import { ArrowUpRight, ChevronDown, Close } from "@/components/ui/icons";
 import { EmptyState, Skeleton } from "@/components/ui/primitives";
+import { annualIncome, faceTotal, isMatured, portfolioTotals, todayIso, ytm, type Bond } from "@/lib/bonds";
 import { money, shortDate } from "@/lib/format";
 
 /* ---------------------------------------------------------------------------
-   Three summary cards — holdings, dividends, company equity. Each shows one
+   Four summary cards, named and ordered like the sidebar: bonds, stock
+   holdings, dividends, employer equity. Each shows one
    headline number; clicking it opens the full detail in a panel underneath.
    One panel at a time; it keeps the last content while it closes so the
    collapse animates instead of snapping shut.
@@ -20,7 +22,7 @@ import { money, shortDate } from "@/lib/format";
    cards above.
 --------------------------------------------------------------------------- */
 
-type CardKey = "holdings" | "dividends" | "equity";
+type CardKey = "holdings" | "dividends" | "equity" | "bonds";
 
 const iconClass = "h-[18px] w-[18px]";
 
@@ -40,6 +42,12 @@ const ICONS: Record<CardKey, ReactNode> = {
     <svg viewBox="0 0 20 20" fill="none" className={iconClass} aria-hidden="true">
       <rect x="3" y="6.5" width="14" height="10" rx="1.6" stroke="currentColor" strokeWidth="1.5" />
       <path d="M7.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 12.5 5v1.5M3 11h14" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  ),
+  bonds: (
+    <svg viewBox="0 0 20 20" fill="none" className={iconClass} aria-hidden="true">
+      <rect x="2.75" y="4.75" width="14.5" height="10.5" rx="1.6" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M2.75 8.25h14.5M6 12h4M13.5 12h.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   ),
 };
@@ -100,13 +108,14 @@ function SummaryCard({
 }
 
 const DETAIL: Record<CardKey, { title: string; href: string; linkLabel: string }> = {
-  holdings: { title: "Holdings", href: "/holdings", linkLabel: "Open holdings" },
-  dividends: { title: "Dividend income", href: "/dividends", linkLabel: "Open dividends" },
-  equity: { title: "Company equity", href: "/equity", linkLabel: "Open employer equity" },
+  holdings: { title: "Stock holdings", href: "/holdings", linkLabel: "Open stock holdings" },
+  dividends: { title: "Dividends", href: "/dividends", linkLabel: "Open dividends" },
+  equity: { title: "Employer equity", href: "/equity", linkLabel: "Open employer equity" },
+  bonds: { title: "Bonds", href: "/bonds", linkLabel: "Open bonds" },
 };
 
 export function PortfolioCards() {
-  const { snapshot, loading } = usePortfolio();
+  const { snapshot, store, market, loading } = usePortfolio();
   const dividends = useDividendForecast();
   const [open, setOpen] = useState<CardKey | null>(null);
   // What the panel shows; kept after closing so the collapse has content to animate.
@@ -123,8 +132,8 @@ export function PortfolioCards() {
 
   if (loading || !snapshot) {
     return (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {[0, 1, 2].map((i) => (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-[200px] w-full rounded-2xl" />
         ))}
       </div>
@@ -137,6 +146,12 @@ export function PortfolioCards() {
 
   const detail = DETAIL[shown];
 
+  // Bonds: the same figures as the Bonds page, in SGD.
+  const asOf = todayIso();
+  const bonds = store?.bonds ?? [];
+  const bondTotals = portfolioTotals(bonds, asOf, market?.fx);
+  const next = bondTotals.next;
+
   return (
     <section aria-label="Your portfolio">
       <div className="mb-3 flex items-center justify-between">
@@ -144,10 +159,27 @@ export function PortfolioCards() {
         <p className="description">Tap a card for details</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <SummaryCard
+          id="bonds"
+          eyebrow="Bonds"
+          title={bondTotals.count > 0 ? `${bondTotals.count} bond${bondTotals.count === 1 ? "" : "s"}` : "None yet"}
+          label="Face value"
+          value={`S$ ${money(bondTotals.face, "SGD", { decimals: 0 })}`}
+          footer={
+            next
+              ? `Next back ${shortDate(next.date)} · ${next.bonds.map((b) => b.code).join(", ")}`
+              : bonds.length > 0
+                ? "All matured"
+                : "No bonds yet"
+          }
+          open={open === "bonds"}
+          onToggle={() => toggle("bonds")}
+        />
+
         <SummaryCard
           id="holdings"
-          eyebrow="Holdings"
+          eyebrow="Stock holdings"
           title={`${holdings.length} stock${holdings.length === 1 ? "" : "s"} & ETFs`}
           label="Market value"
           value={`S$ ${money(totals.marketValueSGD, "SGD")}`}
@@ -174,7 +206,7 @@ export function PortfolioCards() {
           }
           footer={
             dividends.data
-              ? `About S$ ${money(dividends.data.estMonthlyIncomeSGD, "SGD", { decimals: 0 })} a month · SG stocks`
+              ? `About S$ ${money(dividends.data.estMonthlyIncomeSGD, "SGD", { decimals: 0 })} a month`
               : dividends.error
                 ? "Dividend data unavailable"
                 : "Loading payout history…"
@@ -185,7 +217,7 @@ export function PortfolioCards() {
 
         <SummaryCard
           id="equity"
-          eyebrow="Company equity"
+          eyebrow="Employer equity"
           title={equity.grants.length > 0 ? `RSUs · ${equity.grants.length} grant${equity.grants.length === 1 ? "" : "s"}` : "RSUs"}
           label="Vested shares you hold"
           value={`S$ ${money(equity.vestedValueSGD, "SGD")}`}
@@ -246,8 +278,76 @@ export function PortfolioCards() {
               ))}
             {shown === "dividends" && <DividendPanelView {...dividends} />}
             {shown === "equity" && <EquityCard />}
+            {shown === "bonds" && <BondsDetail bonds={bonds} asOf={asOf} fx={market?.fx} />}
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** The Bonds card's detail: headline figures, then each bond (soonest first). */
+function BondsDetail({ bonds, asOf, fx }: { bonds: Bond[]; asOf: string; fx?: Record<string, number> }) {
+  if (bonds.length === 0) {
+    return (
+      <section className="panel">
+        <EmptyState
+          title="No bonds yet"
+          description="Add a bond on the Bonds page to see what it pays and when your money comes back."
+        />
+      </section>
+    );
+  }
+  const totals = portfolioTotals(bonds, asOf, fx);
+  const active = bonds.filter((b) => !isMatured(b, asOf)).sort((a, b) => (a.maturityDate < b.maturityDate ? -1 : 1));
+  const pct = (v: number | null) => (v === null ? "—" : `${(v * 100).toFixed(2)}%`);
+  return (
+    <section className="panel">
+      <dl className="grid grid-cols-1 gap-4 border-b border-line p-5 sm:grid-cols-3">
+        <div>
+          <dt className="text-[12px] text-ink-2">Coupon income a year</dt>
+          <dd className="figure mt-0.5 text-[20px] font-semibold text-ink">S$ {money(totals.annualIncome, "SGD", { decimals: 0 })}</dd>
+        </div>
+        <div>
+          <dt className="text-[12px] text-ink-2">Average yield to maturity</dt>
+          <dd className="figure mt-0.5 text-[20px] font-semibold text-ink">{pct(totals.weightedYtm)}</dd>
+        </div>
+        <div>
+          <dt className="text-[12px] text-ink-2">Next money back</dt>
+          <dd className="figure mt-0.5 text-[20px] font-semibold text-ink">
+            {totals.next ? `S$ ${money(totals.next.principal, "SGD", { decimals: 0 })}` : "—"}
+          </dd>
+          {totals.next && <dd className="text-[12px] text-ink-2">{shortDate(totals.next.date)}</dd>}
+        </div>
+      </dl>
+      <div className="overflow-x-auto">
+        <table className="grid-table sticky-first min-w-[560px] table-fixed">
+          <thead>
+            <tr>
+              <th>Bond</th>
+              <th className="num w-[120px]">Face value</th>
+              <th className="num w-[110px]">Coupon / yr</th>
+              <th className="num w-[70px]">YTM</th>
+              <th className="num w-[110px]">Matures</th>
+            </tr>
+          </thead>
+          <tbody>
+            {active.map((b) => (
+              <tr key={b.id}>
+                <td className="truncate">
+                  <span className="font-medium text-ink">{b.code}</span> <span className="text-ink-2">{b.issuer}</span>
+                </td>
+                <td className="num text-ink">
+                  {b.currency === "USD" ? "US$" : b.currency === "SGD" ? "S$" : `${b.currency} `}
+                  {money(faceTotal(b), b.currency, { decimals: 0 })}
+                </td>
+                <td className="num text-ink-2">{money(annualIncome(b), b.currency, { decimals: 0 })}</td>
+                <td className="num text-ink-2">{pct(ytm(b, asOf))}</td>
+                <td className="num text-ink-2">{shortDate(b.maturityDate)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   );
