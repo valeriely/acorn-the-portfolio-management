@@ -13,7 +13,7 @@ export function Panel({
   className?: string;
   flush?: boolean;
 }) {
-  return <section className={`panel ${flush ? "" : "p-5"} ${className}`}>{children}</section>;
+  return <section className={`panel rounded-2xl ${flush ? "" : "p-6"} ${className}`}>{children}</section>;
 }
 
 export function PanelHeader({
@@ -30,8 +30,9 @@ export function PanelHeader({
   return (
     <header className={`flex items-start justify-between gap-6 ${className}`}>
       <div className="min-w-0">
-        <h2 className="text-[13px] font-medium tracking-[-0.012em] text-ink">{title}</h2>
-        {description && <p className="description mt-1">{description}</p>}
+        {/* The card title used across the app: 15px semibold, grey line under it. */}
+        <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink">{title}</h2>
+        {description && <p className="mt-0.5 text-[13px] text-ink-2">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </header>
@@ -57,14 +58,16 @@ export function PageHeader({
 }) {
   return (
     // The Employer equity header is the standard every page follows.
-    <header className={`flex flex-wrap items-end justify-between gap-4 ${className}`}>
-      <div className="min-w-0">
+    // Title and description on the left; actions on the right, centred against
+    // both. A long description wraps rather than pushing the actions down.
+    <header className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-4 ${className}`}>
+      <div className="min-w-0 flex-1 basis-[420px]">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <h1 className="text-[30px] font-semibold tracking-[-0.03em] text-ink">{title}</h1>
           {titleAside}
         </div>
         {/* One short sentence, kept on one line where there's room. */}
-        {description && <p className="description mt-1.5">{description}</p>}
+        {description && <p className="description mt-2.5 max-w-[78ch]">{description}</p>}
         {meta && <div className="mt-3">{meta}</div>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

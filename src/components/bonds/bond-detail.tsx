@@ -85,7 +85,7 @@ export function BondDetail({
 
       {!matured && (
         <section className="mt-6">
-          <h3 className="text-[13px] font-medium text-ink">How the yield is worked out</h3>
+          <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink">How the yield is worked out</h3>
           <div className="mt-2.5">
             <YtmFormula bond={bond} asOf={asOf} />
           </div>
@@ -93,7 +93,7 @@ export function BondDetail({
       )}
 
       <section className="mt-6">
-        <h3 className="text-[13px] font-medium text-ink">Next payments</h3>
+        <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-ink">Next payments</h3>
         {payments.length === 0 ? (
           <p className="mt-2 text-[13px] text-ink-2">Nothing left to pay. This bond has matured.</p>
         ) : (

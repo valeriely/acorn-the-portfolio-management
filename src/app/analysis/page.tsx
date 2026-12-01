@@ -62,15 +62,12 @@ function TiltBadge({ tilt }: { tilt: number }) {
   );
 }
 
-/** A panel heading with the section's colour dot, matching Squirrel Mode. */
-function SectionTitle({ color, title, description }: { color: string; title: string; description: string }) {
+/** A panel heading, styled like the card titles on every other page. */
+function SectionTitle({ title, description }: { color?: string; title: string; description: string }) {
   return (
     <header className="px-5 pt-5">
-      <h2 className="flex items-center gap-2 text-[13px] font-medium tracking-[-0.012em] text-ink">
-        <span className="h-2 w-2 rounded-full" style={{ background: color }} aria-hidden="true" />
-        <span>{title}</span>
-      </h2>
-      <p className="description mt-1">{description}</p>
+      <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink">{title}</h2>
+      <p className="mt-0.5 text-[13px] text-ink-2">{description}</p>
     </header>
   );
 }

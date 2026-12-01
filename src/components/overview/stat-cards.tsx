@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { usePortfolio } from "@/components/data-context";
 import { Skeleton } from "@/components/ui/primitives";
-import { money, percent, timeOfDay } from "@/lib/format";
+import { money, percent } from "@/lib/format";
 
 /* ---------------------------------------------------------------------------
    The four headline answers, each in its own card: what it's worth, what you
@@ -82,6 +82,60 @@ function Signed({ value }: { value: number }) {
   );
 }
 
+/** "S$75k": rounded thousands, so the split reads at a glance. */
+const thousands = (v: number) =>
+  v >= 1000 ? `S$${Math.round(v / 1000).toLocaleString("en-SG")}k` : `S$${Math.round(v)}`;
+
+/** "+S$51k" / "−S$6k": a signed change in rounded thousands. */
+const signedThousands = (v: number) => `${v < 0 ? "−" : "+"}${thousands(Math.abs(v))}`;
+
+/** The same two keys, for a change that can go either way (no bar). */
+function SplitChange({ bought, employer }: { bought: number; employer: number }) {
+  return (
+    <span
+      className="mt-1.5 flex items-center gap-3"
+      aria-label={`${signedThousands(bought)} on shares you bought, ${signedThousands(employer)} on employer shares`}
+    >
+      <span className="flex items-center gap-1.5" aria-hidden="true">
+        <span className="h-2 w-2 rounded-full bg-white" />
+        Bought {signedThousands(bought)}
+      </span>
+      <span className="flex items-center gap-1.5" aria-hidden="true">
+        <span className="h-2 w-2 rounded-full bg-white/35" />
+        Employer {signedThousands(employer)}
+      </span>
+    </span>
+  );
+}
+
+/** Bought yourself vs from your employer: a thin two-part bar, then labels. */
+function SplitBar({ bought, employer }: { bought: number; employer: number }) {
+  const total = bought + employer;
+  const share = total > 0 ? (bought / total) * 100 : 0;
+  return (
+    <span className="block">
+      <span
+        role="img"
+        aria-label={`S$${money(bought, "SGD", { decimals: 0 })} bought yourself, S$${money(employer, "SGD", { decimals: 0 })} from your employer`}
+        className="mt-1.5 flex h-1.5 gap-[2px] overflow-hidden rounded-full"
+      >
+        <span className="h-full rounded-full bg-white" style={{ width: `${share}%` }} />
+        <span className="h-full flex-1 rounded-full bg-white/35" />
+      </span>
+      <span className="mt-1.5 flex items-center gap-3" aria-hidden="true">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-white" />
+          Bought {thousands(bought)}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-white/35" />
+          Employer {thousands(employer)}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 function StatCard({
   label,
   icon,
@@ -110,7 +164,7 @@ function StatCard({
 }
 
 export function StatCards() {
-  const { snapshot, market, loading } = usePortfolio();
+  const { snapshot, loading } = usePortfolio();
 
   if (loading || !snapshot) {
     return (
@@ -126,7 +180,25 @@ export function StatCards() {
     );
   }
 
-  const { totals, growth, holdings } = snapshot;
+  const { totals, holdings } = snapshot;
+  // What's in the market right now: the cost of the shares you still hold,
+  // and how that has grown. Shares you've sold aren't counted (Stock holdings
+  // shows the same figures). Employer shares are split out by how many of
+  // each holding's shares came from vesting.
+  const putIn = totals.costSGD;
+  const fromEmployer = holdings.reduce(
+    (s, h) => s + (h.quantity > 0 ? (h.rsuQuantity / h.quantity) * h.costSGD : 0),
+    0,
+  );
+  const yours = putIn - fromEmployer;
+  const grown = totals.marketValueSGD - putIn;
+  // Today's worth, split the same way: employer shares at today's prices
+  // (as "Held now" on Employer equity), and everything else.
+  const employerNow = holdings.reduce(
+    (s, h) => s + (h.quantity > 0 ? (h.rsuQuantity / h.quantity) * h.marketValueSGD : 0),
+    0,
+  );
+  const yoursNow = totals.marketValueSGD - employerNow;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -135,9 +207,15 @@ export function StatCards() {
         icon={icons.wallet}
         mesh="current"
         hint={
-          snapshot.offline
-            ? "Showing the last prices retrieved"
-            : `${holdings.length} holding${holdings.length === 1 ? "" : "s"} · priced at ${market ? timeOfDay(market.asOf) : "—"}`
+          <>
+            {employerNow > 0.5 ? (
+              <SplitBar bought={yoursNow} employer={employerNow} />
+            ) : (
+              `${holdings.length} holding${holdings.length === 1 ? "" : "s"}`
+            )}
+            {/* Only worth saying when the prices aren't live. */}
+            {snapshot.offline && <span className="block">Showing the last prices retrieved</span>}
+          </>
         }
       >
         S$ {money(totals.marketValueSGD, "SGD")}
@@ -148,12 +226,14 @@ export function StatCards() {
         icon={icons.seed}
         mesh="sea"
         hint={
-          growth.fromEmployerSGD > 0.5
-            ? `S$ ${money(growth.cashInSGD, "SGD", { decimals: 0 })} yours · S$ ${money(growth.fromEmployerSGD, "SGD", { decimals: 0 })} employer shares`
-            : "Everything you paid, including fees"
+          fromEmployer > 0.5 ? (
+            <SplitBar bought={yours} employer={fromEmployer} />
+          ) : (
+            "What the shares you hold cost, including fees"
+          )
         }
       >
-        S$ {money(growth.putInSGD, "SGD")}
+        S$ {money(putIn, "SGD")}
       </StatCard>
 
       <StatCard
@@ -161,17 +241,19 @@ export function StatCards() {
         icon={icons.growth}
         mesh="fern"
         hint={
-          growth.putInSGD > 0 ? (
+          putIn > 0 ? (
             <>
-              <Signed value={growth.growthSGD} /> · every S$1 is now S$
-              {(growth.grownToSGD / growth.putInSGD).toFixed(2)}
+              <span className="block">
+                <Signed value={grown} /> on what you hold
+              </span>
+              {fromEmployer > 0.5 && <SplitChange bought={yoursNow - yours} employer={employerNow - fromEmployer} />}
             </>
           ) : (
             "Nothing invested yet"
           )
         }
       >
-        <span className="tnum">{percent(growth.growthPct, { sign: true, decimals: 2 })}</span>
+        <span className="tnum">{percent(putIn > 0 ? (grown / putIn) * 100 : 0, { sign: true, decimals: 2 })}</span>
       </StatCard>
 
       <StatCard

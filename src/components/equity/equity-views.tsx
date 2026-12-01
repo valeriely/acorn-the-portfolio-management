@@ -176,7 +176,7 @@ export function GrantCard({ v, showTicker, onOpen }: { v: GrantView; showTicker:
           ["To vest", fmtShares(v.unvested)],
         ].map(([label, value]) => (
           <div key={label}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">{label}</p>
+            <p className="text-[12.5px] font-medium text-ink-3">{label}</p>
             <p className="tnum mt-0.5 text-[17px] font-medium text-ink">{value}</p>
           </div>
         ))}
@@ -217,25 +217,39 @@ export function FullyVestedList({ views, showTicker, onOpen }: { views: GrantVie
         const badge = v.held === 0 && v.sold > 0 ? `All ${fmtShares(v.sold)} sold` : `${fmtShares(v.held)} held · ${fmtShares(v.sold)} sold`;
         return (
           <li key={g.id}>
+            {/* Same columns on every row, so names, dates, counts and badges line up.
+                On phones it wraps instead. */}
             <button
               type="button"
               onClick={() => onOpen(g.id)}
-              className="tnum flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3.5 text-left text-[13px] transition-colors hover:bg-white/[0.03]"
+              className={`tnum flex w-full flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3.5 text-left text-[13px] transition-colors hover:bg-white/[0.03] sm:grid sm:gap-y-0 ${
+                showTicker
+                  ? "sm:grid-cols-[minmax(96px,160px)_64px_104px_88px_150px_minmax(132px,1fr)_12px]"
+                  : "sm:grid-cols-[minmax(96px,160px)_104px_88px_150px_minmax(132px,1fr)_12px]"
+              }`}
             >
-              <span className="flex min-w-[180px] flex-1 items-center gap-2">
-                <span className="font-medium text-ink">{g.label}</span>
-                {showTicker && <Ticker symbol={v.summary.instrument.ticker} />}
-                <span className="text-ink-3">· {shortDate(g.grantDate)}</span>
+              <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
+                <span className="truncate">{g.label}</span>
                 {v.badDate && (
-                  <span className="text-caution" title="Check this grant date: the year looks wrong.">
+                  <span className="shrink-0 text-caution" title="Check this grant date: the year looks wrong.">
                     <Warning />
                   </span>
                 )}
               </span>
-              <span className="w-[100px] text-ink-2">{plural(v.summary.sharesGranted, "share")}</span>
-              <span className="rounded-full bg-equity-sold-bg px-2.5 py-0.5 text-[12px] font-medium text-equity-sold-text">{badge}</span>
-              <span className="w-[120px] text-ink-3">{v.lastSaleDate ? `Sold ${shortDate(v.lastSaleDate)}` : "Not sold"}</span>
-              <span className="text-ink-3" aria-hidden="true">
+              {showTicker && (
+                <span>
+                  <Ticker symbol={v.summary.instrument.ticker} />
+                </span>
+              )}
+              <span className="text-ink-3">{shortDate(g.grantDate)}</span>
+              <span className="text-ink-2 sm:text-right">{plural(v.summary.sharesGranted, "share")}</span>
+              <span className="sm:justify-self-end">
+                <span className="whitespace-nowrap rounded-full bg-equity-sold-bg px-2.5 py-0.5 text-[12px] font-medium text-equity-sold-text">
+                  {badge}
+                </span>
+              </span>
+              <span className="whitespace-nowrap text-ink-3">{v.lastSaleDate ? `Sold ${shortDate(v.lastSaleDate)}` : "Not sold"}</span>
+              <span className="hidden text-right text-ink-3 sm:block" aria-hidden="true">
                 ›
               </span>
             </button>
@@ -421,7 +435,7 @@ export function GrantDetail({
           ["To vest", fmtShares(v.unvested), v.unvested ? `≈ ${sgd(s.unvestedValueSGD, true)}` : ""],
         ].map(([l, n, val]) => (
           <div key={l}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">{l}</p>
+            <p className="text-[12.5px] font-medium text-ink-3">{l}</p>
             <p className="mt-0.5 text-[17px] font-medium text-ink">{n}</p>
             <p className="text-[12.5px] text-ink-2">{val}</p>
           </div>

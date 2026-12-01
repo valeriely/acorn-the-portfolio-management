@@ -11,7 +11,7 @@ import {
   weights,
   type HoldingFigures,
 } from "./holdings-view.ts";
-import { countryOf } from "./listing-country.ts";
+import { countryOf, normalizeExchange } from "./listing-country.ts";
 
 const h = (ticker: string, exchange: string, currency: string, worth: number, paid: number): HoldingFigures => ({
   id: ticker,
@@ -110,6 +110,11 @@ describe("currencies and countries", () => {
     assert.equal(countryOf("LSE").name, "United Kingdom");
     assert.equal(countryOf(" sgx ").code, "sg");
     assert.equal(countryOf("Bolsa de Madrid").name, "Other markets");
+    // Exchange names are shown the way people know them.
+    assert.equal(normalizeExchange("SES"), "SGX");
+    assert.equal(normalizeExchange("Singapore"), "SGX");
+    assert.equal(normalizeExchange("NasdaqGS"), "NasdaqGS");
+    assert.equal(countryOf("SGX").code, "sg");
   });
 });
 

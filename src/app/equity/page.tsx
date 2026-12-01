@@ -412,10 +412,12 @@ export default function EquityPage() {
   // Plain sentences: who the shares are from, and when the next ones arrive.
   const grantsText = (n: number) => `${n} grant${n === 1 ? "" : "s"}`;
   // One sentence, like every other page's description.
-  const nextText = nextVest ? `, with more shares arriving on ${shortDate(nextVest.date)}.` : ", all fully vested.";
+  const nextText = nextVest
+    ? `, and your next shares arrive on ${shortDate(nextVest.date)}.`
+    : ", and every one of them has fully vested.";
   const subtitle = single
-    ? `Your ${grantsText(single.grants.length)} from ${single.instrument.name}${nextText}`
-    : `Your ${grantsText(visibleGrants.length)} from ${companyGroups.length} companies${nextText}`;
+    ? `You have ${grantsText(single.grants.length)} from ${single.instrument.name}${nextText}`
+    : `You have ${grantsText(visibleGrants.length)} from ${companyGroups.length} companies${nextText}`;
   // The latest price of each company's shares, as used for the values below.
   const priceNote = visibleGroups
     .map((c) => `${c.instrument.ticker} ${formatPrice(market?.quotes[c.instrument.id]?.price ?? 0, c.instrument.currency)} ${c.instrument.currency}`)
@@ -458,6 +460,32 @@ export default function EquityPage() {
         <div className="flex flex-col gap-6">
           <Overview {...overview} priceNote={priceNote} />
 
+          {stillVesting.length === 0 ? (
+            // Everything here has vested: lead with the fully vested list, and
+            // fold "Still vesting" (and the empty calendar) into one quiet line.
+            <div className="flex flex-col gap-4">
+              {fullyVested.length > 0 && (
+                <section>
+                  <h2 className="mb-3 text-[17px] font-semibold text-ink">
+                    Fully vested · {fullyVested.length} grant{fullyVested.length === 1 ? "" : "s"}
+                  </h2>
+                  <FullyVestedList views={fullyVested} showTicker={showTicker} onOpen={setOpen} />
+                </section>
+              )}
+              <section
+                aria-label="Still vesting"
+                className="panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4"
+              >
+                <p className="text-[13px] text-ink-2">
+                  <span className="font-medium text-ink">Still vesting · none.</span> Every grant here has fully vested,
+                  so there&rsquo;s nothing coming in the next 12 months.
+                </p>
+                <button type="button" className="btn max-sm:h-11" onClick={() => openEditor(null)}>
+                  Add a grant
+                </button>
+              </section>
+            </div>
+          ) : (
           <div className="flex flex-col gap-6 min-[900px]:flex-row">
             <div className="flex min-w-0 flex-1 flex-col gap-6">
               <section>
@@ -491,6 +519,7 @@ export default function EquityPage() {
               <VestingCalendar blocks={calendar} showTicker={showTicker} />
             </div>
           </div>
+          )}
         </div>
       )}
 

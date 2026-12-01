@@ -1,14 +1,14 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePortfolio } from "@/components/data-context";
-import { StockHoldingsTable } from "@/components/holdings/holdings-table";
+import { HOLDINGS_URL_KEY, StockHoldingsTable, type TableCurrency } from "@/components/holdings/holdings-table";
 import { InstrumentDialog } from "@/components/holdings/instrument-dialog";
 import { useTransactionDialog } from "@/components/transactions/transaction-dialog";
 import { FilterPills } from "@/components/ui/filter-pills";
 import { Close, Search } from "@/components/ui/icons";
-import { EmptyState, PageHeader, PrimaryAction, SecondaryAction, Skeleton, Ticker } from "@/components/ui/primitives";
+import { EmptyState, PageHeader, PrimaryAction, SecondaryAction, Segmented, Skeleton, Ticker } from "@/components/ui/primitives";
 import { StackedBar } from "@/components/ui/stacked-bar";
 import { money, percent } from "@/lib/format";
 import {
@@ -72,6 +72,29 @@ function StockHoldings() {
       weights: weights(figures),
     }),
     [figures],
+  );
+
+  // Remember this view (with its filters) for a holding's back button.
+  const query_ = params.toString();
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(HOLDINGS_URL_KEY, query_ ? `${pathname}?${query_}` : pathname);
+    } catch {
+      /* storage off */
+    }
+  }, [pathname, query_]);
+
+  // Money columns in SGD (default) or each holding's own currency: ?ccy=local.
+  const tableCurrency: TableCurrency = params.get("ccy") === "local" ? "local" : "sgd";
+  const setTableCurrency = useCallback(
+    (next: TableCurrency) => {
+      const search = new URLSearchParams(params.toString());
+      if (next === "sgd") search.delete("ccy");
+      else search.set("ccy", next);
+      const qs = search.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [params, pathname, router],
   );
 
   // An unknown or stale ?country= falls back to everything.
@@ -163,7 +186,18 @@ function StockHoldings() {
                   ...summary.countries.map((c) => ({ key: c.code, label: c.name, count: c.count })),
                 ]}
               />
-              <div className="relative w-full sm:ml-auto sm:w-[260px]">
+              <div className="sm:ml-auto">
+                <Segmented
+                  label="Show amounts in"
+                  value={tableCurrency}
+                  onChange={setTableCurrency}
+                  options={[
+                    { key: "sgd", label: "S$" },
+                    { key: "local", label: "Native currency" },
+                  ]}
+                />
+              </div>
+              <div className="relative w-full sm:w-[260px]">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">
                   <Search />
                 </span>
@@ -202,6 +236,7 @@ function StockHoldings() {
                   holdings={filtered}
                   colours={summary.colours}
                   weights={summary.weights}
+                  currency={tableCurrency}
                 />
               )}
             </div>

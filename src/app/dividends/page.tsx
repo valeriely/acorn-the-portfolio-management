@@ -18,7 +18,7 @@ export default function DividendsPage() {
     <div>
       <PageHeader
         title="Dividends"
-        description="Your dividend income: how close you are to your goal, and what's coming in."
+        description="Dividends are cash companies pay you for owning their shares. Here's what you've received, what's on its way, and how close you are to your goal."
         actions={<PrimaryAction onClick={() => openNew({ type: "DIVIDEND" })}>Add dividend</PrimaryAction>}
       />
 

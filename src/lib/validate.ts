@@ -1,6 +1,7 @@
 import { FUNDS, REGIONS, SECTORS } from "./reference";
 import { DEFAULT_DENOMINATION, defaultNickname, todayIso, withBondDefaults } from "./bonds";
 import { isinProblem, normalizeIsin } from "./bond-lookup/isin";
+import { normalizeExchange } from "./listing-country";
 import type { Bond, Currency, DividendGoal, Instrument, Profile, RsuGrant, Store, Transaction, TxType, VestEvent } from "./types";
 
 export class ValidationError extends Error {}
@@ -116,7 +117,7 @@ export function parseInstrument(input: unknown, store: Store, existing?: Instrum
     ticker,
     quoteSymbol: str(merged.quoteSymbol ?? ticker, "Quote symbol", { max: 32 }),
     name: str(merged.name, "Company name", { max: 120 }),
-    exchange: str(merged.exchange, "Exchange", { max: 40 }),
+    exchange: normalizeExchange(str(merged.exchange, "Exchange", { max: 40 })),
     currency: currency(merged.currency, "Trading currency"),
     kind,
     ...classification(merged),

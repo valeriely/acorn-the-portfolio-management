@@ -25,10 +25,12 @@ const MIN_COLUMN_PCT = 1;
 const MAX_COLUMNS = 4;
 const GLOBAL = "Global";
 const FUND_PREFIX = "Funds: ";
-/* Tidal colour scale for the squares, dark to bright (rising lightness, so
-   it reads without relying on hue): Abyss → Deep Current → Lagoon Teal →
-   Sea Glass → Cyan Glow. */
-const TIDAL_SCALE = ["#14201C", "#16357E", "#2B8A9A", "#3FA8A0", "#57C0D0"];
+/* Colour scale for the squares: the dividend goal bar's gradient (Lagoon
+   teal → Sea glass → Fern), starting from a dark teal so small shares stay
+   quiet. Every square also shows its % in text. */
+const TIDAL_SCALE = ["#173338", "#2B8A9A", "#3FA8A0", "#5E8A40"];
+/** The same gradient as the dividend goal bar, for this map's row bars. */
+const GOAL_GRADIENT = "linear-gradient(90deg, #2B8A9A 0%, #3FA8A0 55%, #5E8A40 100%)";
 function tidal(t: number) {
   const x = Math.max(0, Math.min(1, t)) * (TIDAL_SCALE.length - 1);
   const i = Math.min(TIDAL_SCALE.length - 2, Math.floor(x));
@@ -38,6 +40,17 @@ function tidal(t: number) {
   const mix = (sh: number) => Math.round(((a >> sh) & 255) * (1 - f) + ((b >> sh) & 255) * f);
   return `rgb(${mix(16)}, ${mix(8)}, ${mix(0)})`;
 }
+/** Black or white text, whichever reads better on a square's colour. */
+function textOn(rgb: string) {
+  const [r, g, b] = (rgb.match(/\d+/g) ?? ["0", "0", "0"]).map((v) => {
+    const c = Number(v) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Contrast with white is 1.05 / (lum + 0.05); with near-black, (lum + 0.05) / 0.055.
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.055 ? "#F2F2F3" : "#0A0A0B";
+}
+
 /** Position on the scale for a weight: square-root, so small shares still show. */
 const level = (w: number) => Math.min(1, 0.08 + Math.sqrt(w / 45) * 0.92);
 
@@ -216,20 +229,6 @@ export function MoneyMap({
 
   return (
     <section id="money-map" className="scroll-mt-6">
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.015em] text-ink">
-            <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-            Where your money sits
-          </h2>
-          <p className="description mt-1">
-            Sector and region from your Classifications. Click a square to see the holdings in it.
-          </p>
-        </div>
-        <Switch checked={lookInside} onChange={() => toggle()}>
-          Look inside funds
-        </Switch>
-      </header>
 
       {unclassifiedCount > 0 && (
         <p className="mb-3 text-[12.5px] text-ink-2">
@@ -243,6 +242,17 @@ export function MoneyMap({
       <div className="flex flex-col gap-5 min-[760px]:flex-row">
         {/* Grid */}
         <div className="panel min-w-0 flex-1 rounded-2xl p-4">
+          <header className="mb-4 flex flex-wrap items-start justify-between gap-4 px-1 pt-1">
+        <div>
+          <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink">Where your money sits</h2>
+          <p className="mt-0.5 text-[13px] text-ink-2">
+            Sector and region from your Classifications. Click a square to see the holdings in it.
+          </p>
+        </div>
+        <Switch checked={lookInside} onChange={() => toggle()}>
+          Look inside funds
+        </Switch>
+      </header>
           <div className="overflow-x-auto">
             <div className="grid gap-1.5 tnum max-[759px]:gap-1" style={grid}>
               <span />
@@ -250,14 +260,14 @@ export function MoneyMap({
                 <span
                   key={c}
                   title={c}
-                  className="flex h-7 items-center justify-center truncate whitespace-nowrap text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-2"
+                  className="flex h-7 items-center justify-center truncate whitespace-nowrap text-center text-[12.5px] font-medium text-ink-2"
                 >
                   {/* Full names while they fit; short codes on narrow screens. */}
                   <span className="truncate max-[1279px]:hidden">{c}</span>
                   <span className="min-[1280px]:hidden">{SHORT[c] ?? c}</span>
                 </span>
               ))}
-              <span className="flex h-7 items-center pl-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-2">Total</span>
+              <span className="flex h-7 items-center pl-2 text-[12.5px] font-medium text-ink-2">Total</span>
 
               {rows.map((r) => {
                 const fund = r.startsWith(FUND_PREFIX);
@@ -283,8 +293,8 @@ export function MoneyMap({
                           className={`h-[46px] rounded-[6px] text-[13px] font-semibold transition-[background-color,box-shadow] duration-200 ${on ? "shadow-[inset_0_0_0_2px_#F2F2F3]" : ""} ${empty ? "cursor-default" : "hover:brightness-110"}`}
                           style={{
                             background: empty ? "rgba(255,255,255,0.03)" : heat(w),
-                            // Dark text on the bright end of the scale.
-                            color: empty ? "#55555C" : level(w) > 0.72 ? "#0A0A0B" : "#F2F2F3",
+                            // Whichever of white or black reads better on this square.
+                            color: empty ? "#55555C" : textOn(heat(w)),
                           }}
                         >
                           {empty ? "—" : fmtPct(w)}
@@ -293,7 +303,7 @@ export function MoneyMap({
                     })}
                     <span className="flex items-center gap-2 pl-2">
                       <span className="h-1.5 flex-1 rounded-full bg-white/[0.06] max-[759px]:hidden">
-                        <span className="block h-full rounded-full" style={{ width: `${(total / maxRow) * 100}%`, background: heat(total) }} />
+                        <span className="block h-full rounded-full" style={{ width: `${(total / maxRow) * 100}%`, backgroundImage: GOAL_GRADIENT }} />
                       </span>
                       <span className="w-[42px] text-right text-[12.5px] text-ink">{fmtPct(total)}</span>
                     </span>
@@ -331,7 +341,7 @@ export function MoneyMap({
         <aside className="panel rounded-2xl p-5 min-[760px]:w-[330px] min-[760px]:shrink-0" aria-live="polite">
           {selected ? (
             <>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">{selCol}</p>
+              <p className="text-[12.5px] font-medium text-ink-3">{selCol}</p>
               <p className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-ink">{selRow}</p>
               <p className="tnum mt-3 text-[28px] font-bold leading-none tracking-[-0.03em] text-ink">{fmtPct(selTotal)}</p>
               <p className="mt-1 text-[12px] text-ink-3">of your portfolio</p>

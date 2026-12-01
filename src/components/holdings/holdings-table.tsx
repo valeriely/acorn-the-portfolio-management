@@ -102,12 +102,29 @@ const sortValue: Record<SortKey, (h: Holding) => number | string> = {
 
 const wholeSgd = (v: number) => money(v, "SGD", { decimals: 0 });
 
+/** Where the Stock holdings page saves its address (filters included), so a
+ *  holding's "← Stock holdings" button returns to the same view. */
+export const HOLDINGS_URL_KEY = "acorn:holdings-url";
+
+/** Which currency the money columns use: SGD for every row, or each
+ *  holding's own trading currency. */
+export type TableCurrency = "sgd" | "local";
+
+/** "US$67,790" / "S$10,815" / "HK$1,200": the currency always spelled out,
+ *  since rows in this mode mix currencies. */
+const SYMBOLS: Record<string, string> = { SGD: "S$", USD: "US$", HKD: "HK$", AUD: "A$", GBP: "£", EUR: "€", JPY: "¥" };
+const inCurrency = (v: number, ccy: string) => `${SYMBOLS[ccy] ?? `${ccy} `}${money(Math.abs(v), ccy, { decimals: 0 })}`;
+
 export function StockHoldingsTable({
   holdings,
   colours,
   weights,
+  currency = "sgd",
 }: {
   holdings: Holding[];
+  /** Money columns in SGD (default) or each holding's own currency. Sorting
+   *  always uses the SGD figures, so rows in different currencies compare. */
+  currency?: TableCurrency;
   /** Holding id → palette index (0–6); missing means the grey "Other". */
   colours: Map<string, number>;
   /** Holding id → share of the whole portfolio (0–1). */
@@ -126,6 +143,7 @@ export function StockHoldingsTable({
     });
   }, [holdings, sort]);
 
+  const local = currency === "local";
   const maxWeight = Math.max(...holdings.map((h) => weights.get(h.instrument.id) ?? 0), 0.0001);
   const visible = rows.slice(0, shown);
   const remaining = rows.length - visible.length;
@@ -147,7 +165,7 @@ export function StockHoldingsTable({
           </caption>
           <thead>
             <tr>
-              {COLUMNS.map((c) => (
+              {COLUMNS.map((c) => ({ ...c, label: currency === "local" ? c.label.replace(" · S$", "") : c.label })).map((c) => (
                 <th
                   key={c.key}
                   scope="col"
@@ -176,7 +194,7 @@ export function StockHoldingsTable({
               const ccy = h.instrument.currency;
               const colour = colours.get(id);
               const weight = weights.get(id) ?? 0;
-              const up = h.unrealizedSGD >= 0;
+              const up = (local ? h.unrealizedLocal : h.unrealizedSGD) >= 0;
               return (
                 <tr key={id} className="row-hover">
                   <td className="overflow-hidden">
@@ -216,7 +234,7 @@ export function StockHoldingsTable({
                     <span className="mt-0.5 block text-[12px] text-ink-2">in {ccy}</span>
                   </td>
                   <td className="num">
-                    <span className="block text-[13px] font-semibold text-ink">{wholeSgd(h.marketValueSGD)}</span>
+                    <span className="block text-[13px] font-semibold text-ink">{local ? inCurrency(h.marketValueLocal, ccy) : wholeSgd(h.marketValueSGD)}</span>
                     <span className="mt-1 flex items-center justify-end gap-2 text-[12px] text-ink-2">
                       <span className="h-1 w-14 overflow-hidden rounded-full bg-white/[0.07]" aria-hidden="true">
                         <span
@@ -228,13 +246,13 @@ export function StockHoldingsTable({
                     </span>
                   </td>
                   <td className="num">
-                    <span className="block text-[13px] text-ink">{wholeSgd(h.costSGD)}</span>
+                    <span className="block text-[13px] text-ink">{local ? inCurrency(h.costLocal, ccy) : wholeSgd(h.costSGD)}</span>
                     <span className="mt-0.5 block text-[12px]">&nbsp;</span>
                   </td>
                   <td className="num">
                     <span className={`block text-[13px] font-medium ${up ? "text-pos" : "text-neg"}`}>
                       {up ? "+" : "−"}
-                      {wholeSgd(Math.abs(h.unrealizedSGD))}
+                      {local ? inCurrency(h.unrealizedLocal, ccy) : wholeSgd(Math.abs(h.unrealizedSGD))}
                     </span>
                     <span className={`mt-0.5 block text-[12px] ${up ? "text-pos" : "text-neg"}`}>
                       {percent(h.unrealizedPct, { sign: true, decimals: 1 })}

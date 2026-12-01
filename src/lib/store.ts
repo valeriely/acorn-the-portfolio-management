@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { todayIso, withBondDefaults } from "./bonds";
+import { normalizeExchange } from "./listing-country";
 import { baseDir, DEMO, DEMO_RESET_MS } from "./demo";
 import type { Store } from "./types";
 import seed from "./seed-store.json";
@@ -33,6 +34,11 @@ async function ensureStore(): Promise<Store> {
   if (store.bonds.some((b) => b.denomination === undefined || b.purchaseDate === undefined)) {
     const today = todayIso();
     store.bonds = store.bonds.map((b) => withBondDefaults(b, today));
+    await writeStore(store);
+  }
+  // Older data saved Yahoo's exchange codes ("SES"); show the names people know ("SGX"). Once.
+  if (store.instruments.some((i) => normalizeExchange(i.exchange) !== i.exchange)) {
+    for (const i of store.instruments) i.exchange = normalizeExchange(i.exchange);
     await writeStore(store);
   }
   return store;

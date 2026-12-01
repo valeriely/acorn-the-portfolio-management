@@ -94,7 +94,7 @@ export function OwnCategories({
       <ul className="mt-3 flex flex-col divide-y divide-line-faint">
         {rows.map((r) => (
           <li key={rowKey(r)} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-[12.5px]">
-            <span className="w-[72px] shrink-0 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
+            <span className="w-[72px] shrink-0 text-[12.5px] font-medium text-ink-3">
               {KIND[r.kind]}
             </span>
             {editing === rowKey(r) ? (
