@@ -30,6 +30,19 @@ const EXCHANGES: Array<{ country: ListingCountry; exchanges: string[] }> = [
   { country: { code: "de", name: "Germany" }, exchanges: ["xetra", "ger", "frankfurt"] },
 ];
 
+/** The quote provider's exchange codes → the names people know. */
+const DISPLAY_NAMES: Record<string, string> = {
+  ses: "SGX", // Yahoo calls the Singapore Exchange "SES"…
+  singapore: "SGX", // …or, in search results, just "Singapore"
+  hkse: "HKEX",
+};
+
+/** "SES" → "SGX"; anything else unchanged. Used whenever an exchange is saved. */
+export function normalizeExchange(exchange: string): string {
+  const trimmed = exchange.trim();
+  return DISPLAY_NAMES[trimmed.toLowerCase()] ?? trimmed;
+}
+
 export const OTHER_MARKETS: ListingCountry = { code: "other", name: "Other markets" };
 
 const BY_EXCHANGE = new Map(EXCHANGES.flatMap(({ country, exchanges }) => exchanges.map((e) => [e, country] as const)));

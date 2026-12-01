@@ -25,7 +25,15 @@ export function ProgressBar({
         aria-valuetext={valueText}
         className="relative h-3.5 overflow-hidden rounded-full bg-equity-track"
       >
-        <span className="absolute inset-y-0 left-0 rounded-full bg-chart-bar" style={{ width: `${pct}%` }} />
+        {/* The Overview "You put in" card's gradient: Lagoon teal → Sea glass → Fern. */}
+        <span
+          className="absolute inset-y-0 left-0 rounded-full"
+          style={{
+            width: `${pct}%`,
+            backgroundImage: "linear-gradient(90deg, #2B8A9A 0%, #3FA8A0 55%, #5E8A40 100%)",
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.18)",
+          }}
+        />
         {markers.map((m) => (
           <span key={m.at} aria-hidden="true" className="absolute inset-y-0 w-px bg-bg/80" style={{ left: `${m.at * 100}%` }} />
         ))}

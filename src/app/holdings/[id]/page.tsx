@@ -7,7 +7,7 @@ import { ChartLegend, LineChart, type ChartMarker, type ChartSeries } from "@/co
 import { usePortfolio } from "@/components/data-context";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { useTransactionDialog } from "@/components/transactions/transaction-dialog";
-import { ChevronRight } from "@/components/ui/icons";
+import { ChevronLeft } from "@/components/ui/icons";
 import {
   Delta,
   KeyValue,
@@ -32,6 +32,7 @@ import {
   TX_LABELS,
 } from "@/lib/format";
 import { RANGES, type RangeKey } from "@/lib/ranges";
+import { HOLDINGS_URL_KEY } from "@/components/holdings/holdings-table";
 
 export default function HoldingDetailPage() {
   const params = useParams<{ id: string }>();
@@ -155,13 +156,7 @@ export default function HoldingDetailPage() {
 
   return (
     <div>
-      <nav className="mb-5 flex items-center gap-1.5 text-[12px] text-ink-3" aria-label="Breadcrumb">
-        <Link href="/holdings" className="tap transition-colors hover:text-ink">
-          Stock holdings
-        </Link>
-        <ChevronRight className="text-ink-4" />
-        <span className="text-ink-2">{instrument.ticker}</span>
-      </nav>
+      <BackToHoldings />
 
       <PageHeader
         title={instrument.name}
@@ -248,8 +243,8 @@ export default function HoldingDetailPage() {
         <section className="panel">
           <header className="flex items-start justify-between gap-5 px-5 pt-5">
             <div>
-              <h2 className="text-[13px] font-medium text-ink">Price and your entries</h2>
-              <p className="description mt-1">
+              <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink">Price and your entries</h2>
+              <p className="mt-0.5 text-[13px] text-ink-2">
                 Closing price in {currency}. Markers show the days you bought, sold or vested.
               </p>
             </div>
@@ -338,5 +333,27 @@ export default function HoldingDetailPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+/**
+ * Back to Stock holdings, with the filters you left it with (the list
+ * remembers its own address for this tab; see HOLDINGS_URL_KEY).
+ */
+function BackToHoldings() {
+  const [href, setHref] = useState("/holdings");
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(HOLDINGS_URL_KEY);
+      if (saved?.startsWith("/holdings")) setHref(saved);
+    } catch {
+      /* storage off: plain /holdings */
+    }
+  }, []);
+  return (
+    <Link href={href} className="btn btn-ghost -ml-2 mb-4 gap-1 px-2 text-[13px] text-ink-2 hover:text-ink">
+      <ChevronLeft />
+      Stock holdings
+    </Link>
   );
 }

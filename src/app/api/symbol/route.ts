@@ -1,3 +1,4 @@
+import { normalizeExchange } from "@/lib/listing-country";
 import { fail, ok } from "@/lib/respond";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
       found: true,
       symbol: meta.symbol ?? symbol,
       currency: meta.currency ?? null,
-      exchange: meta.fullExchangeName ?? null,
+      exchange: meta.fullExchangeName ? normalizeExchange(meta.fullExchangeName) : null,
       price: meta.regularMarketPrice ?? null,
       kind: meta.instrumentType === "ETF" ? "etf" : "stock",
     });

@@ -77,11 +77,13 @@ export function LedgerView({
       <SummaryBanner totals={totals} gainTotal={gainTotal} bonds={rows.active.map((r) => r.bond)} />
 
       <section className="panel overflow-hidden rounded-2xl" aria-labelledby="bond-holdings-title">
-        <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-4 pt-5 sm:px-6">
-          <h2 id="bond-holdings-title" className="text-[17px] font-semibold tracking-[-0.02em] text-ink">
-            Your stash
-            <span className="text-[13px] font-normal tracking-normal text-ink-2"> · sorted by {SORT_LABELS[sort]}</span>
-          </h2>
+        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
+          <div>
+            <h2 id="bond-holdings-title" className="text-[15px] font-semibold tracking-[-0.015em] text-ink">
+              Your stash
+            </h2>
+            <p className="mt-0.5 text-[13px] text-ink-2">Sorted by {SORT_LABELS[sort]}</p>
+          </div>
           <div className="bond-toggle">
             <Segmented
               label="Sort bonds by"
@@ -292,7 +294,7 @@ function LedgerRow({ row, longest, onOpen }: { row: Row; longest: number; onOpen
 function HowYtmCard() {
   return (
     <section className="panel rounded-2xl p-6" aria-labelledby="how-ytm-title">
-      <h2 id="how-ytm-title" className="text-[17px] font-semibold tracking-[-0.02em] text-ink">
+      <h2 id="how-ytm-title" className="text-[15px] font-semibold tracking-[-0.015em] text-ink">
         How YTM is worked out
       </h2>
       <p className="tnum mt-4 rounded-xl bg-bg px-5 py-4 text-[17px] leading-snug text-ink sm:text-[20px] xl:whitespace-nowrap">
@@ -317,7 +319,7 @@ function ExampleCard({ bond, asOf }: { bond: Bond; asOf: string }) {
   const whole = (v: number) => amount(v, ccy, Number.isInteger(v) ? 0 : 2);
   return (
     <section className="panel rounded-2xl p-6" aria-labelledby="ytm-example-title">
-      <h2 id="ytm-example-title" className="text-[17px] font-semibold tracking-[-0.02em] text-ink">
+      <h2 id="ytm-example-title" className="text-[15px] font-semibold tracking-[-0.015em] text-ink">
         Example · {bond.code}
       </h2>
       <p className="mt-4 text-[14px] leading-relaxed text-ink-2">

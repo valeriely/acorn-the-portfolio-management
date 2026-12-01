@@ -70,10 +70,7 @@ function Card({
         e.currentTarget.style.setProperty("--spot-y", `${e.clientY - r.top}px`);
       }}
     >
-      <p className="eyebrow flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full" style={{ background: color }} aria-hidden="true" />
-        {eyebrow}
-      </p>
+      <p className="eyebrow">{eyebrow}</p>
       <h2 className="mt-2.5 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-ink">{title}</h2>
       <p className="mt-2 text-[13px] leading-relaxed text-ink-2">{body}</p>
       <div className="mt-auto pt-5">{children}</div>
@@ -87,7 +84,7 @@ function Card({
 
       {/* Slides up on hover/focus: what this insight means, simply. */}
       <div className="insight-card__explain" role="note">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color }}>
+        <p className="text-[12.5px] font-semibold" style={{ color }}>
           What this means
         </p>
         <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink">{explain}</p>

@@ -68,7 +68,7 @@ export default function TransactionsPage() {
     <div>
       <PageHeader
         title="Transactions"
-        description="Every buy, sale and payment you've recorded, all in one place."
+        description="A record of everything you've bought, sold and been paid."
         actions={
           <PrimaryAction onClick={() => openNew()}>Add transaction</PrimaryAction>
         }
