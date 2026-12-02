@@ -302,7 +302,7 @@ function TransactionDialog({
         setAutofilled(
           data.matched
             ? data.quantity
-              ? `${data.amount} per share (ex-dividend ${data.exDate}) · ${data.quantity} shares held then`
+              ? `${data.amount} per share (ex-dividend ${data.exDate}), on the ${data.quantity} shares you held then`
               : `${data.amount} per share (ex-dividend ${data.exDate}), but you held no shares on that date`
             : date
               ? "No public dividend found around this date. Enter the amount manually."
@@ -438,7 +438,7 @@ function TransactionDialog({
       if (!editing && form.type === "BUY" && onBought) {
         const ticker = instruments.find((i) => i.id === form.instrumentId)?.ticker ?? "";
         const totalSGD = (quantity * unitPrice + fee) * (form.currency === "SGD" ? 1 : fx);
-        onBought(`Bought ${formatShares(quantity)} ${ticker} \u00b7 S$ ${money(totalSGD, "SGD", { decimals: 0 })}`);
+        onBought(`Bought ${formatShares(quantity)} ${ticker} for S$ ${money(totalSGD, "SGD", { decimals: 0 })}`);
       }
     }
   };

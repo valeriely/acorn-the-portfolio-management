@@ -63,9 +63,9 @@ export function SummaryPanel() {
         <p className="mt-3 text-[11.5px] text-ink-4">
           {snapshot.offline
             ? "Showing the last prices retrieved."
-            : `Priced at ${market ? timeOfDay(market.asOf) : "—"} · ${snapshot.holdings.length} holding${
+            : `${snapshot.holdings.length} holding${
                 snapshot.holdings.length === 1 ? "" : "s"
-              }`}
+              }, priced at ${market ? timeOfDay(market.asOf) : "—"}`}
         </p>
       </div>
 

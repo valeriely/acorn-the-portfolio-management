@@ -263,7 +263,7 @@ export function GrantDialog({
       );
       if (done) {
         onClose();
-        setCelebrate(`Added ${form.label.trim() || "a grant"} · ${formatShares(granted)} shares`);
+        setCelebrate(`Added ${form.label.trim() || "a grant"} with ${formatShares(granted)} shares`);
       }
       return;
     }
@@ -285,7 +285,7 @@ export function GrantDialog({
     );
     if (done) {
       onClose();
-      if (!editing) setCelebrate(`Added ${payload.label} · ${formatShares(granted)} shares`);
+      if (!editing) setCelebrate(`Added ${payload.label} with ${formatShares(granted)} shares`);
     }
   };
 

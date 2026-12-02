@@ -197,7 +197,7 @@ export function InstrumentPicker({
                   <Highlight text={instrument.name} query={query} />
                 </span>
                 <span className="shrink-0 text-[11px] text-ink-4">
-                  {instrument.exchange} · {instrument.currency}
+                  {instrument.exchange}, {instrument.currency}
                 </span>
                 {instrument.id === value && <span className="shrink-0 text-accent">✓</span>}
               </li>

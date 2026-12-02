@@ -140,7 +140,7 @@ export function VestingTimeline({ bars, height = 190 }: { bars: VestBar[]; heigh
         >
           <p className="tnum text-[12.5px] font-medium text-ink">{formatShares(bars[active].shares)} shares</p>
           <p className="mt-0.5 text-[11px] text-ink-3">
-            {shortDate(bars[active].date)} · {bars[active].vested ? "Vested" : "Scheduled"}
+            {bars[active].vested ? "Vested" : "Scheduled for"} {shortDate(bars[active].date)}
           </p>
           <p className="mt-0.5 text-[11px] text-ink-4">{bars[active].label}</p>
         </div>

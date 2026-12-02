@@ -95,7 +95,7 @@ export function Overview({
         />
       </div>
       <div className="mt-5 grid grid-cols-1 gap-5 min-[900px]:grid-cols-3">
-        <Stat color={HELD} label="Held now" value={sgd(heldValueSGD)} note={`${plural(held, "share")} · in portfolio`} />
+        <Stat color={HELD} label="Held now" value={sgd(heldValueSGD)} note={`${plural(held, "share")}, in your portfolio`} />
         <Stat
           color={SOLD}
           label="Sold"
@@ -103,7 +103,7 @@ export function Overview({
           note={
             sold > 0 ? (
               <>
-                {plural(sold, "share")} · <Delta value={realizedSGD} decimals={0} /> realised
+                {plural(sold, "share")}, <Delta value={realizedSGD} decimals={0} /> realised
               </>
             ) : (
               "None sold yet"
@@ -114,7 +114,7 @@ export function Overview({
           color={UNVESTED}
           label="Not vested yet"
           value={unvested > 0 ? `≈ ${sgd(unvestedValueSGD)}` : "—"}
-          note={unvested > 0 ? `${plural(unvested, "share")}${lastVestDate ? ` · vest by ${monthYear(lastVestDate)}` : ""}` : "Everything has vested"}
+          note={unvested > 0 ? `${plural(unvested, "share")}${lastVestDate ? `, all vested by ${monthYear(lastVestDate)}` : ""}` : "Everything has vested"}
         />
       </div>
     </section>
@@ -163,8 +163,8 @@ export function GrantCard({ v, showTicker, onOpen }: { v: GrantView; showTicker:
             {showTicker && <Ticker symbol={v.summary.instrument.ticker} />}
           </p>
           <p className="tnum mt-0.5 text-[13px] text-ink-2">
-            Granted {shortDate(g.grantDate)} · {plural(v.summary.sharesGranted, "share")}
-            {g.platform && ` · ${g.platform}`}
+            {plural(v.summary.sharesGranted, "share")} granted {shortDate(g.grantDate)}
+            {g.platform && ` on ${g.platform}`}
           </p>
           {v.badDate && <BadDate />}
         </div>
@@ -182,7 +182,7 @@ export function GrantCard({ v, showTicker, onOpen }: { v: GrantView; showTicker:
         ))}
       </div>
       <div className="tnum mt-auto flex items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
-        <span className="text-ink-2">{v.next ? `Next: ${plural(v.next.shares, "share")} · ${dayMonth(v.next.date)}` : "All vested"}</span>
+        <span className="text-ink-2">{v.next ? `Next: ${plural(v.next.shares, "share")} on ${dayMonth(v.next.date)}` : "All vested"}</span>
         <span className="text-ink">{sgd(v.summary.unvestedValueSGD)} to come</span>
       </div>
     </button>
@@ -214,7 +214,7 @@ export function FullyVestedList({ views, showTicker, onOpen }: { views: GrantVie
     <ul className="panel divide-y divide-line-faint overflow-hidden rounded-2xl">
       {views.map((v) => {
         const g = v.summary.grant;
-        const badge = v.held === 0 && v.sold > 0 ? `All ${fmtShares(v.sold)} sold` : `${fmtShares(v.held)} held · ${fmtShares(v.sold)} sold`;
+        const badge = v.held === 0 && v.sold > 0 ? `All ${fmtShares(v.sold)} sold` : `${fmtShares(v.held)} held, ${fmtShares(v.sold)} sold`;
         return (
           <li key={g.id}>
             {/* Same columns on every row, so names, dates, counts and badges line up.
@@ -304,7 +304,7 @@ export function VestingCalendar({ blocks, showTicker }: { blocks: CalendarBlock[
                 {b.rows.map((r) => (
                   <li key={`${r.ticker}-${r.label}`} className="tnum grid grid-cols-[minmax(0,1fr)_70px_42px] items-center gap-2 text-[11.5px]">
                     <span className="truncate text-ink-3">
-                      {showTicker && `${r.ticker} · `}
+                      {showTicker && `${r.ticker}: `}
                       {r.label}
                     </span>
                     <span className="h-1.5 rounded-full bg-white/[0.06]">
@@ -405,9 +405,9 @@ export function GrantDetail({
               {g.label} <Ticker symbol={s.instrument.ticker} />
             </p>
             <p className="tnum mt-0.5 text-[13px] text-ink-2">
-              Granted {shortDate(g.grantDate)} · {plural(s.sharesGranted, "share")}
+              {plural(s.sharesGranted, "share")} granted {shortDate(g.grantDate)}
               {g.grantPrice > 0 && ` at ${g.grantPrice.toFixed(2)} ${g.currency}`}
-              {g.platform && ` · ${g.platform}`}
+              {g.platform && ` on ${g.platform}`}
             </p>
             {v.badDate && <BadDate />}
             {g.note && <p className="mt-1 text-[12.5px] text-ink-3">{g.note}</p>}

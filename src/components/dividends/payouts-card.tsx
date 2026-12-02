@@ -326,7 +326,7 @@ function EveryPayoutDialog({ open, onClose, data }: { open: boolean; onClose: ()
             <PayoutLine
               key={`c-${p.id}-${p.date}`}
               ticker={p.ticker}
-              date={`Pays ≈ ${shortDate(p.date)} · ${p.wentEx ? "went ex" : p.kind === "declared" ? "ex" : "ex ≈"} ${shortDate(p.exDate)}`}
+              date={`Pays ≈ ${shortDate(p.date)}, ${p.wentEx ? "went ex" : p.kind === "declared" ? "ex" : "ex ≈"} ${shortDate(p.exDate)}`}
               working={h ? `${formatShares(h.shares)} × ${perShare(p.perShare)} ${h.currency}` : ""}
               amount={`≈ ${sgd(p.amountSGD, 2)}`}
               tone="expected"
@@ -340,7 +340,7 @@ function EveryPayoutDialog({ open, onClose, data }: { open: boolean; onClose: ()
             <PayoutLine
               key={`m-${m.key}`}
               ticker={m.ticker}
-              date={`Due ≈ ${shortDate(m.payDate)} · went ex ${shortDate(m.date)}`}
+              date={`Due ≈ ${shortDate(m.payDate)}, went ex ${shortDate(m.date)}`}
               working={`${formatShares(m.shares)} × ${perShare(m.perShare)}`}
               amount={`≈ ${sgd(m.amountSGD, 2)}`}
               tone="missing"
@@ -420,8 +420,9 @@ function PayoutLine({
         {date}
         {working && (
           <>
-            {" · "}
+            {" ("}
             <span className="tnum">{working}</span>
+            {")"}
           </>
         )}
       </span>
@@ -471,7 +472,7 @@ function MonthDetails({
             <PayoutLine
               key={`m${m.key}`}
               ticker={m.ticker}
-              date={`Due ≈ ${shortDate(m.payDate)} · went ex ${shortDate(m.date)} · not logged`}
+              date={`Due ≈ ${shortDate(m.payDate)}, went ex ${shortDate(m.date)}, not logged`}
               working=""
               amount={`≈ ${money(m.amountSGD)}`}
               tone="missing"
@@ -481,8 +482,8 @@ function MonthDetails({
             <PayoutLine
               key={`e${e.id}${e.exDate}`}
               ticker={e.ticker}
-              date={`Pays ≈ ${shortDate(e.date)} · ${e.wentEx ? "went ex" : e.kind === "declared" ? "ex" : "ex ≈"} ${shortDate(e.exDate)}${
-                e.kind === "estimate" ? " · estimate" : ""
+              date={`Pays ≈ ${shortDate(e.date)}, ${e.wentEx ? "went ex" : e.kind === "declared" ? "ex" : "ex ≈"} ${shortDate(e.exDate)}${
+                e.kind === "estimate" ? " (estimate)" : ""
               }`}
               working=""
               amount={`≈ ${money(e.amountSGD)}`}

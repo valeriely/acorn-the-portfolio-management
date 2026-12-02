@@ -112,7 +112,7 @@ function MarketStatus() {
     ? "Last known prices"
     : stale
       ? "Some prices delayed"
-      : `Live · ${market ? timeOfDay(market.asOf) : "—"}`;
+      : `Live at ${market ? timeOfDay(market.asOf) : "—"}`;
 
   return (
     <div className="px-1">
@@ -354,7 +354,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {DEMO_UI && (
           <p className="border-b border-line bg-accent/10 px-4 py-2 text-center text-[12.5px] text-ink-2">
-            <span className="font-semibold text-ink">Demo</span> · sample data, changes reset every hour ·{" "}
+            <span className="font-semibold text-ink">Demo:</span> sample data, and changes reset every hour.{" "}
             {/* Forgetting the name brings the landing page back, so a visitor
                 can start the tour again (or hand it to someone else). */}
             <button

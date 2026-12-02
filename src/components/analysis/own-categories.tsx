@@ -45,7 +45,7 @@ export function OwnCategories({
         kind: "fund",
         id: key,
         label: f.label,
-        detail: [f.region, f.sector || "Mixed sectors"].filter(Boolean).join(" · "),
+        detail: [f.region, f.sector || "Mixed sectors"].filter(Boolean).join(", "),
         uses: instruments.filter((i) => i.fund === key).length,
       }),
     ),
@@ -145,10 +145,10 @@ export function OwnCategories({
               <>
                 <span className="min-w-0 flex-1 truncate">
                   <span className="text-ink">{r.label}</span>
-                  {r.detail && <span className="text-ink-3"> · {r.detail}</span>}
+                  {r.detail && <span className="text-ink-3"> ({r.detail})</span>}
                   <span className="text-ink-4">
                     {" "}
-                    · used by {r.uses} holding{r.uses === 1 ? "" : "s"}
+                    used by {r.uses} holding{r.uses === 1 ? "" : "s"}
                   </span>
                 </span>
                 <span className="flex shrink-0 gap-1">

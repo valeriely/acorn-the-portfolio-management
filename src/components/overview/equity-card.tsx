@@ -90,7 +90,7 @@ export function EquityCard() {
               {formatShares(equity.nextVest.shares)} {equity.nextVest.ticker}
             </span>{" "}
             on <span className="text-ink">{shortDate(equity.nextVest.date)}</span>
-            <span className="text-ink-4"> · {relativeDays(equity.nextVest.date)}</span>
+            <span className="text-ink-4"> ({relativeDays(equity.nextVest.date)})</span>
           </p>
           <p className="tnum text-[12px] text-ink-3">
             S$ {money(equity.nextVest.estValueSGD, "SGD")} at today&rsquo;s price

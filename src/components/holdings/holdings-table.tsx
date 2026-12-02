@@ -37,8 +37,8 @@ export function HoldingsOverviewTable({ holdings }: { holdings: Holding[] }) {
             <th className="num w-[100px]">Price</th>
             <th className="w-[56px]">Ccy</th>
             <th className="num w-[110px]">Value</th>
-            <th className="num w-[120px]">Value&nbsp;· SGD</th>
-            <th className="num w-[150px]">P/L&nbsp;· SGD</th>
+            <th className="num w-[120px]">Value (SGD)</th>
+            <th className="num w-[150px]">P/L (SGD)</th>
           </tr>
         </thead>
         <tbody>
@@ -85,9 +85,9 @@ const COLUMNS: Array<{ key: SortKey; label: string; numeric: boolean; width?: st
   { key: "holding", label: "Holding", numeric: false },
   { key: "shares", label: "Shares", numeric: true, width: "w-[96px]" },
   { key: "bought", label: "Bought at → now", numeric: true, width: "w-[170px]" },
-  { key: "worth", label: "Worth now · S$", numeric: true, width: "w-[150px]" },
-  { key: "paid", label: "You paid · S$", numeric: true, width: "w-[120px]" },
-  { key: "change", label: "Up or down · S$", numeric: true, width: "w-[140px]" },
+  { key: "worth", label: "Worth now (S$)", numeric: true, width: "w-[150px]" },
+  { key: "paid", label: "You paid (S$)", numeric: true, width: "w-[120px]" },
+  { key: "change", label: "Up or down (S$)", numeric: true, width: "w-[140px]" },
 ];
 
 const sortValue: Record<SortKey, (h: Holding) => number | string> = {
@@ -213,8 +213,9 @@ export function StockHoldingsTable({
                     <span className={`tnum mt-1 block text-[13px] ${up ? "text-pos" : "text-neg"}`}>
                       {up ? "+" : "−"}
                       {local ? inCurrency(h.unrealizedLocal, ccy) : `S$${wholeSgd(Math.abs(h.unrealizedSGD))}`}
-                      {" · "}
+                      {" ("}
                       {percent(h.unrealizedPct, { sign: true, decimals: 1 })}
+                      {")"}
                     </span>
                   </span>
                 </Link>
@@ -232,7 +233,7 @@ export function StockHoldingsTable({
           </caption>
           <thead>
             <tr>
-              {COLUMNS.map((c) => ({ ...c, label: currency === "local" ? c.label.replace(" · S$", "") : c.label })).map((c) => (
+              {COLUMNS.map((c) => ({ ...c, label: currency === "local" ? c.label.replace(" (S$)", "") : c.label })).map((c) => (
                 <th
                   key={c.key}
                   scope="col"
@@ -283,7 +284,7 @@ export function StockHoldingsTable({
                           )}
                         </span>
                         <span className="mt-0.5 block text-[12px] text-ink-2">
-                          {h.instrument.exchange} · {ccy}
+                          {h.instrument.exchange}, {ccy}
                         </span>
                       </span>
                     </Link>

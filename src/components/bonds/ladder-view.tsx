@@ -112,7 +112,7 @@ function YearChart({ years, isGap, selected, onSelect }: ChartProps) {
                 <span className="flex w-full flex-col items-center justify-end" style={{ height: CHART_HEIGHT + 24 }}>
                   <span
                     className={`tnum mb-1.5 text-[12px] ${
-                      y.principal > 0 ? "text-ink" : gap ? "font-medium text-equity-sold-text" : "text-ink-2"
+                      y.principal > 0 ? "text-ink" : gap ? "font-medium text-gap-text" : "text-ink-2"
                     }`}
                   >
                     {gap ? "Gap" : amount(y.principal, BASE)}
@@ -187,14 +187,15 @@ function YearList({ years, isGap, selected, onSelect }: ChartProps) {
               </span>
               <span
                 className={`tnum text-[13px] ${
-                  y.principal > 0 ? "text-ink" : gap ? "font-medium text-equity-sold-text" : "text-ink-2"
+                  y.principal > 0 ? "text-ink" : gap ? "font-medium text-gap-text" : "text-ink-2"
                 }`}
               >
                 {gap ? "Gap" : amount(y.principal, BASE)}
               </span>
               <span className="col-start-2 col-end-4 mt-1 text-[12px] text-ink-2">
-                {y.bonds.length > 0 ? `${y.bonds.map((b) => b.bond.code).join(", ")} · ${units(count)} · ` : ""}
-                coupons {amount(y.coupons, BASE)}
+                {y.bonds.length > 0
+                  ? `${units(count)} back (${y.bonds.map((b) => b.bond.code).join(", ")}), plus coupons ${amount(y.coupons, BASE)}`
+                  : `Coupons ${amount(y.coupons, BASE)}`}
               </span>
             </button>
           </li>
@@ -252,7 +253,7 @@ function YearBonds({ year, onOpenBond }: { year: LadderYear; onOpenBond: (id: st
               >
                 <Ticker symbol={bond.code} />
                 <span className="min-w-0 flex-1 truncate text-[13px] text-ink-2">
-                  {bond.issuer} · {units(quantity)} · {shortDate(bond.maturityDate)}
+                  {units(quantity)} from {bond.issuer}, due {shortDate(bond.maturityDate)}
                 </span>
                 <span className="tnum text-[13px] text-ink">{amount(principalLocal, bond.currency)}</span>
               </button>
@@ -291,7 +292,7 @@ function NextMaturityHero({ totals, onOpenBond }: { totals: BondTotals; onOpenBo
         <span className="text-[15px] text-white">day{next.days === 1 ? "" : "s"}</span>
       </p>
       <p className="mt-3 text-[14px] text-white">
-        {shortDate(next.date)} · <span className="mono">{next.bonds.map((b) => b.code).join(", ")}</span>
+        {shortDate(next.date)}, from <span className="mono">{next.bonds.map((b) => b.code).join(", ")}</span>
       </p>
       <p className="figure tnum mt-5 text-[22px] font-semibold">{amount(principal, ccy)}</p>
       <p className="mt-0.5 text-[13px] text-white">plus a final coupon of {amount(coupon, ccy)}</p>

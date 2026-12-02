@@ -1,14 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { usePortfolio } from "@/components/data-context";
-import { HoldingsOverviewTable } from "@/components/holdings/holdings-table";
-import { DividendPanelView, useDividendForecast } from "@/components/overview/dividend-panel";
-import { EquityCard } from "@/components/overview/equity-card";
-import { ArrowUpRight, ChevronDown, Close } from "@/components/ui/icons";
-import { EmptyState, Skeleton } from "@/components/ui/primitives";
-import { annualIncome, faceTotal, isMatured, portfolioTotals, todayIso, ytm, type Bond } from "@/lib/bonds";
+import { useDividendIncome } from "@/components/dividends/use-dividend-income";
+import { BondsDetail, DividendsDetail, EquityDetail, HoldingsDetail } from "@/components/overview/card-details";
+import { useDividendForecast } from "@/components/overview/dividend-panel";
+import { ChevronDown } from "@/components/ui/icons";
+import { Skeleton } from "@/components/ui/primitives";
+import { portfolioTotals, todayIso } from "@/lib/bonds";
 import { money, shortDate } from "@/lib/format";
 
 /* ---------------------------------------------------------------------------
@@ -16,7 +15,8 @@ import { money, shortDate } from "@/lib/format";
    holdings, dividends, employer equity. Each shows one
    headline number; clicking it opens the full detail in a panel underneath.
    One panel at a time; it keeps the last content while it closes so the
-   collapse animates instead of snapping shut.
+   collapse animates instead of snapping shut. The panels themselves are in
+   card-details.tsx.
 
    Plain dark cards in the app's own theme; the colour lives in the stat
    cards above.
@@ -78,7 +78,7 @@ function SummaryCard({
       aria-expanded={open}
       aria-controls="portfolio-card-detail"
       className={`group flex min-h-[200px] w-full flex-col rounded-2xl border bg-panel p-5 text-left text-ink transition-[border-color,transform,background-color] duration-200 ease-out hover:-translate-y-1 hover:border-line-strong active:translate-y-0 active:scale-[0.99] motion-reduce:transform-none ${
-        open ? "border-white/30 bg-raised" : "border-line"
+        open ? "border-accent/30 bg-raised" : "border-line"
       }`}
     >
       <span className="relative flex items-start justify-between gap-3">
@@ -107,16 +107,10 @@ function SummaryCard({
   );
 }
 
-const DETAIL: Record<CardKey, { title: string; href: string; linkLabel: string }> = {
-  holdings: { title: "Stock holdings", href: "/holdings", linkLabel: "Open stock holdings" },
-  dividends: { title: "Dividends", href: "/dividends", linkLabel: "Open dividends" },
-  equity: { title: "Employer equity", href: "/equity", linkLabel: "Open employer equity" },
-  bonds: { title: "Bonds", href: "/bonds", linkLabel: "Open bonds" },
-};
-
 export function PortfolioCards() {
   const { snapshot, store, market, loading } = usePortfolio();
   const dividends = useDividendForecast();
+  const income = useDividendIncome();
   const [open, setOpen] = useState<CardKey | null>(null);
   // What the panel shows; kept after closing so the collapse has content to animate.
   const [shown, setShown] = useState<CardKey>("holdings");
@@ -144,7 +138,7 @@ export function PortfolioCards() {
   const topTickers = holdings.slice(0, 3).map((h) => h.instrument.ticker);
   const moreCount = Math.max(0, holdings.length - topTickers.length);
 
-  const detail = DETAIL[shown];
+  const close = () => setOpen(null);
 
   // Bonds: the same figures as the Bonds page, in SGD.
   const asOf = todayIso();
@@ -168,7 +162,7 @@ export function PortfolioCards() {
           value={`S$ ${money(bondTotals.face, "SGD", { decimals: 0 })}`}
           footer={
             next
-              ? `Next back ${shortDate(next.date)} · ${next.bonds.map((b) => b.code).join(", ")}`
+              ? `${next.bonds.map((b) => b.code).join(", ")} back ${shortDate(next.date)}`
               : bonds.length > 0
                 ? "All matured"
                 : "No bonds yet"
@@ -185,7 +179,7 @@ export function PortfolioCards() {
           value={`S$ ${money(totals.marketValueSGD, "SGD")}`}
           footer={
             topTickers.length > 0
-              ? `${topTickers.join(" · ")}${moreCount > 0 ? `  +${moreCount} more` : ""}`
+              ? `${topTickers.join(", ")}${moreCount > 0 ? ` and ${moreCount} more` : ""}`
               : "No holdings yet"
           }
           open={open === "holdings"}
@@ -218,12 +212,12 @@ export function PortfolioCards() {
         <SummaryCard
           id="equity"
           eyebrow="Employer equity"
-          title={equity.grants.length > 0 ? `RSUs · ${equity.grants.length} grant${equity.grants.length === 1 ? "" : "s"}` : "RSUs"}
+          title={equity.grants.length > 0 ? `RSUs from ${equity.grants.length} grant${equity.grants.length === 1 ? "" : "s"}` : "RSUs"}
           label="Vested shares you hold"
           value={`S$ ${money(equity.vestedValueSGD, "SGD")}`}
           footer={
             equity.nextVest
-              ? `Next vest ${shortDate(equity.nextVest.date)} · ${equity.nextVest.ticker}`
+              ? `Next ${equity.nextVest.ticker} vest ${shortDate(equity.nextVest.date)}`
               : equity.grants.length > 0
                 ? "All grants fully vested"
                 : "No grants recorded"
@@ -245,109 +239,14 @@ export function PortfolioCards() {
       >
         <div className="min-h-0 overflow-hidden">
           <div key={shown} className={open ? "rise-in" : ""}>
-            <div className="mb-2.5 flex items-center justify-between gap-3">
-              <h3 className="text-[13px] font-medium text-ink-2">{detail.title}</h3>
-              <div className="flex items-center gap-1">
-                <Link href={detail.href} className="btn btn-ghost">
-                  {detail.linkLabel}
-                  <ArrowUpRight />
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn-ghost h-[30px] w-[30px] px-0"
-                  onClick={() => setOpen(null)}
-                  aria-label="Close details"
-                >
-                  <Close />
-                </button>
-              </div>
-            </div>
-
-            {shown === "holdings" &&
-              (holdings.length === 0 ? (
-                <section className="panel">
-                  <EmptyState
-                    title="No holdings yet"
-                    description="Record your first purchase and it will appear here with its cost basis, market value and profit or loss."
-                  />
-                </section>
-              ) : (
-                <section className="panel">
-                  <HoldingsOverviewTable holdings={holdings} />
-                </section>
-              ))}
-            {shown === "dividends" && <DividendPanelView {...dividends} />}
-            {shown === "equity" && <EquityCard />}
-            {shown === "bonds" && <BondsDetail bonds={bonds} asOf={asOf} fx={market?.fx} />}
+            {shown === "holdings" && <HoldingsDetail snapshot={snapshot} income={income} onClose={close} />}
+            {shown === "dividends" && store && (
+              <DividendsDetail store={store} forecast={dividends} income={income} onClose={close} />
+            )}
+            {shown === "equity" && store && <EquityDetail snapshot={snapshot} store={store} onClose={close} />}
+            {shown === "bonds" && <BondsDetail bonds={bonds} asOf={asOf} fx={market?.fx} onClose={close} />}
           </div>
         </div>
-      </div>
-    </section>
-  );
-}
-
-/** The Bonds card's detail: headline figures, then each bond (soonest first). */
-function BondsDetail({ bonds, asOf, fx }: { bonds: Bond[]; asOf: string; fx?: Record<string, number> }) {
-  if (bonds.length === 0) {
-    return (
-      <section className="panel">
-        <EmptyState
-          title="No bonds yet"
-          description="Add a bond on the Bonds page to see what it pays and when your money comes back."
-        />
-      </section>
-    );
-  }
-  const totals = portfolioTotals(bonds, asOf, fx);
-  const active = bonds.filter((b) => !isMatured(b, asOf)).sort((a, b) => (a.maturityDate < b.maturityDate ? -1 : 1));
-  const pct = (v: number | null) => (v === null ? "—" : `${(v * 100).toFixed(2)}%`);
-  return (
-    <section className="panel">
-      <dl className="grid grid-cols-1 gap-4 border-b border-line p-5 sm:grid-cols-3">
-        <div>
-          <dt className="text-[12px] text-ink-2">Coupon income a year</dt>
-          <dd className="figure mt-0.5 text-[20px] font-semibold text-ink">S$ {money(totals.annualIncome, "SGD", { decimals: 0 })}</dd>
-        </div>
-        <div>
-          <dt className="text-[12px] text-ink-2">Average yield to maturity</dt>
-          <dd className="figure mt-0.5 text-[20px] font-semibold text-ink">{pct(totals.weightedYtm)}</dd>
-        </div>
-        <div>
-          <dt className="text-[12px] text-ink-2">Next money back</dt>
-          <dd className="figure mt-0.5 text-[20px] font-semibold text-ink">
-            {totals.next ? `S$ ${money(totals.next.principal, "SGD", { decimals: 0 })}` : "—"}
-          </dd>
-          {totals.next && <dd className="text-[12px] text-ink-2">{shortDate(totals.next.date)}</dd>}
-        </div>
-      </dl>
-      <div className="overflow-x-auto">
-        <table className="grid-table sticky-first min-w-[560px] table-fixed">
-          <thead>
-            <tr>
-              <th>Bond</th>
-              <th className="num w-[120px]">Face value</th>
-              <th className="num w-[110px]">Coupon / yr</th>
-              <th className="num w-[70px]">YTM</th>
-              <th className="num w-[110px]">Matures</th>
-            </tr>
-          </thead>
-          <tbody>
-            {active.map((b) => (
-              <tr key={b.id}>
-                <td className="truncate">
-                  <span className="font-medium text-ink">{b.code}</span> <span className="text-ink-2">{b.issuer}</span>
-                </td>
-                <td className="num text-ink">
-                  {b.currency === "USD" ? "US$" : b.currency === "SGD" ? "S$" : `${b.currency} `}
-                  {money(faceTotal(b), b.currency, { decimals: 0 })}
-                </td>
-                <td className="num text-ink-2">{money(annualIncome(b), b.currency, { decimals: 0 })}</td>
-                <td className="num text-ink-2">{pct(ytm(b, asOf))}</td>
-                <td className="num text-ink-2">{shortDate(b.maturityDate)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
     </section>
   );

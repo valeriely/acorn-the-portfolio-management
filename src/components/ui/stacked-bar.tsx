@@ -8,7 +8,7 @@ export interface StackedSegment {
   id: string;
   value: number;
   color: string;
-  /** Tooltip and accessible name, e.g. "AMZN · S$87,442 · 42%". */
+  /** Tooltip and accessible name, e.g. "AMZN: S$87,442 (42%)". */
   label: string;
 }
 

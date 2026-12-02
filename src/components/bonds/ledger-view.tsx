@@ -157,12 +157,12 @@ export function LedgerView({
                 <span className="min-w-0">
                   <span className="block text-[14px] font-semibold tracking-[0.02em] text-ink">{r.bond.code}</span>
                   <span className="mt-1 block text-[12.5px] text-ink-2">
-                    {units(r.bond.quantity)} · {amount(faceTotal(r.bond), r.bond.currency)}
+                    {units(r.bond.quantity)}, {amount(faceTotal(r.bond), r.bond.currency)}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="tnum block text-[13px] font-medium text-ink">
-                    {rate(r.bond.couponRate)} · {r.matured ? "Matured" : `YTM ${rate(r.ytm)}`}
+                    {rate(r.bond.couponRate)} coupon, {r.matured ? "matured" : `YTM ${rate(r.ytm)}`}
                   </span>
                   <span className="mt-1 block text-[12.5px] text-ink-2">{monthYearShort(r.bond.maturityDate)}</span>
                 </span>
@@ -170,9 +170,9 @@ export function LedgerView({
             </li>
           ))}
           <li className="flex items-center justify-between gap-3 px-5 py-3 text-[13px] font-semibold text-ink">
-            <span>Total · {totals.units} bonds</span>
+            <span>Total of {totals.units} bonds</span>
             <span className="tnum">
-              {amount(totals.face, BASE)} · YTM {rate(totals.weightedYtm)}
+              {amount(totals.face, BASE)}, YTM {rate(totals.weightedYtm)}
             </span>
           </li>
         </ul>
@@ -201,7 +201,7 @@ function SummaryBanner({ totals, gainTotal, bonds }: { totals: BondTotals; gainT
         {faceNote(bonds, totals.units)}
       </Summary>
       <Summary label="Coupon income / year" value={amount(totals.annualIncome, BASE)}>
-        About {amount(totals.annualIncome / 12, BASE)} a month · avg {rate(totals.averageCoupon)}
+        About {amount(totals.annualIncome / 12, BASE)} a month, at an average {rate(totals.averageCoupon)}
       </Summary>
       <Summary label="Avg yield to maturity" value={rate(totals.weightedYtm)}>
         Weighted by market value
@@ -301,7 +301,7 @@ function HowYtmCard() {
         YTM ≈ ( C + (F − P) ÷ n ) ÷ ( (F + P) ÷ 2 )
       </p>
       <p className="mt-4 text-[14px] leading-relaxed text-ink-2">
-        C = yearly coupon (face value × coupon rate) · F = face value per bond · P = price you paid · n = years to
+        C = yearly coupon (face value × coupon rate), F = face value per bond, P = price you paid, n = years to
         maturity. Paid more than face value, the YTM falls below the coupon rate; paid less, it rises.
       </p>
     </section>
@@ -320,7 +320,7 @@ function ExampleCard({ bond, asOf }: { bond: Bond; asOf: string }) {
   return (
     <section className="panel rounded-2xl p-6" aria-labelledby="ytm-example-title">
       <h2 id="ytm-example-title" className="text-[15px] font-semibold tracking-[-0.015em] text-ink">
-        Example · {bond.code}
+        Example: {bond.code}
       </h2>
       <p className="mt-4 text-[14px] leading-relaxed text-ink-2">
         {units(bond.quantity)} bought at {whole(P)} each. Each pays {whole(C)} a year, and returns{" "}

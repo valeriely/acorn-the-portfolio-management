@@ -421,7 +421,7 @@ export default function EquityPage() {
   // The latest price of each company's shares, as used for the values below.
   const priceNote = visibleGroups
     .map((c) => `${c.instrument.ticker} ${formatPrice(market?.quotes[c.instrument.id]?.price ?? 0, c.instrument.currency)} ${c.instrument.currency}`)
-    .join(" · ");
+    .join(", ");
 
   const openView = open && open !== "all" ? views.find((v) => v.summary.grant.id === open) : undefined;
   const holdingQty = (id: string) => snapshot?.holdings.find((h) => h.instrument.id === id)?.quantity ?? 0;
@@ -467,7 +467,7 @@ export default function EquityPage() {
               {fullyVested.length > 0 && (
                 <section>
                   <h2 className="mb-3 text-[17px] font-semibold text-ink">
-                    Fully vested · {fullyVested.length} grant{fullyVested.length === 1 ? "" : "s"}
+                    Fully vested ({fullyVested.length} grant{fullyVested.length === 1 ? "" : "s"})
                   </h2>
                   <FullyVestedList views={fullyVested} showTicker={showTicker} onOpen={setOpen} />
                 </section>
@@ -477,7 +477,7 @@ export default function EquityPage() {
                 className="panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4"
               >
                 <p className="text-[13px] text-ink-2">
-                  <span className="font-medium text-ink">Still vesting · none.</span> Every grant here has fully vested,
+                  <span className="font-medium text-ink">Nothing still vesting.</span> Every grant here has fully vested,
                   so there&rsquo;s nothing coming in the next 12 months.
                 </p>
                 <button type="button" className="btn max-sm:h-11" onClick={() => openEditor(null)}>
@@ -490,7 +490,7 @@ export default function EquityPage() {
             <div className="flex min-w-0 flex-1 flex-col gap-6">
               <section>
                 <h2 className="mb-3 text-[17px] font-semibold text-ink">
-                  Still vesting · {stillVesting.length} grant{stillVesting.length === 1 ? "" : "s"}
+                  Still vesting ({stillVesting.length} grant{stillVesting.length === 1 ? "" : "s"})
                 </h2>
                 <div className="grid grid-cols-1 gap-4 min-[1200px]:grid-cols-2">
                   {stillVesting.map((v) => (
@@ -503,7 +503,7 @@ export default function EquityPage() {
               {fullyVested.length > 0 && (
                 <section>
                   <h2 className="mb-3 text-[17px] font-semibold text-ink">
-                    Fully vested · {fullyVested.length} grant{fullyVested.length === 1 ? "" : "s"}
+                    Fully vested ({fullyVested.length} grant{fullyVested.length === 1 ? "" : "s"})
                   </h2>
                   <FullyVestedList views={fullyVested} showTicker={showTicker} onOpen={setOpen} />
                 </section>
