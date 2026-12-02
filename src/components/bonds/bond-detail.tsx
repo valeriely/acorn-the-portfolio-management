@@ -41,7 +41,7 @@ export function BondDetail({
   const shown = payments.length <= SHOWN_PAYMENTS + 2 ? payments : payments.slice(0, SHOWN_PAYMENTS);
 
   return (
-    <Drawer title={`${bond.code} · ${bond.issuer}`} onClose={onClose}>
+    <Drawer title={`${bond.code}, ${bond.issuer}`} onClose={onClose}>
       <div className="flex flex-wrap items-center gap-2.5">
         <Ticker symbol={bond.code} />
         <h2 className="text-[17px] font-semibold text-ink">{bond.issuer}</h2>
@@ -49,18 +49,17 @@ export function BondDetail({
         {matured && <Tag tone="muted">Matured</Tag>}
       </div>
       <p className="mt-1.5 text-[13px] text-ink-2">
-        {bond.quantity} bond{bond.quantity === 1 ? "" : "s"} of {amount(bond.denomination, ccy)} ·{" "}
-        {amount(faceTotal(bond), ccy)} face value · coupons {bond.couponFrequency === 2 ? "twice a year" : "once a year"}
+        {bond.quantity} bond{bond.quantity === 1 ? "" : "s"} of {amount(bond.denomination, ccy)}, so{" "}
+        {amount(faceTotal(bond), ccy)} face value. Coupons {bond.couponFrequency === 2 ? "twice a year" : "once a year"}.
       </p>
       <p className="mt-1 text-[13px] text-ink-2">
         Held since {shortDate(bond.purchaseDate)}
         {bond.isin && (
           <>
-            {" "}
-            · ISIN <span className="mono text-ink">{bond.isin}</span>
+            , ISIN <span className="mono text-ink">{bond.isin}</span>
           </>
         )}
-        {bond.lookupSource && ` · terms from ${bond.lookupSource}`}
+        {bond.lookupSource && `, terms from ${bond.lookupSource}`}
       </p>
       {bond.callable && (
         <p className="mt-1 text-[13px] text-ink-2">
@@ -79,7 +78,7 @@ export function BondDetail({
         <Stat
           label="Maturity"
           value={shortDate(bond.maturityDate)}
-          sub={matured ? "Matured" : `${years.toFixed(1)} years left · ${amount(faceTotal(bond), ccy)} back`}
+          sub={matured ? "Matured" : `${amount(faceTotal(bond), ccy)} back in ${years.toFixed(1)} years`}
         />
       </dl>
 

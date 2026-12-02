@@ -168,7 +168,7 @@ function Source({
   if (by === "user")
     return (
       <p className="mt-1 text-[11px] text-ink-3">
-        Edited by you ·{" "}
+        Edited by you.{" "}
         <button type="button" onClick={() => onReset(i, field)} className="font-medium text-ink-2 hover:text-ink hover:underline">
           Reset to auto
         </button>
@@ -662,7 +662,7 @@ export default function AnalysisPage() {
                                 ))}
                                 {Object.entries(store?.customFunds ?? {}).map(([key, f]) => (
                                   <option key={key} value={key}>
-                                    {f.label}: yours{f.region ? ` · ${f.region}` : ""}{f.sector ? ` · ${f.sector}` : ""}
+                                    {f.label}: yours{[f.region, f.sector].filter(Boolean).length ? ` (${[f.region, f.sector].filter(Boolean).join(", ")})` : ""}
                                   </option>
                                 ))}
                                 <option value="__other__">Other (type your own)…</option>

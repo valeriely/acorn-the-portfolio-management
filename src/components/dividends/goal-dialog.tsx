@@ -236,7 +236,7 @@ export function GoalDialog({ open, onClose, data }: { open: boolean; onClose: ()
               <>
                 <p className="text-[13px] text-ink">
                   You&rsquo;re at <span className="tnum font-medium">{sgd(g.currentMonthly)}</span> of{" "}
-                  <span className="tnum font-medium">{sgd(g.goalMonthly)}</span> a month · {Math.round(g.progress * 100)}%
+                  <span className="tnum font-medium">{sgd(g.goalMonthly)}</span> a month ({Math.round(g.progress * 100)}%)
                 </p>
                 <div className="mt-2.5">
                   <ProgressBar

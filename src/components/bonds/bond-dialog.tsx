@@ -325,7 +325,7 @@ export function BondDialog({
       const back = preview.back;
       setCelebrate(
         `${body.quantity} × ${body.code || body.issuer}` +
-          (back !== null ? ` · ${amount(back, ccy)} back on ${shortDate(body.maturityDate)}` : ""),
+          (back !== null ? `, with ${amount(back, ccy)} back on ${shortDate(body.maturityDate)}` : ""),
       );
     }
     onClose();
@@ -434,7 +434,6 @@ export function BondDialog({
                   </span>
                   {locked && (
                     <>
-                      <span aria-hidden="true">·</span>
                       <button
                         type="button"
                         className="inline-flex min-h-11 items-center font-medium text-accent underline-offset-2 hover:underline sm:min-h-0"

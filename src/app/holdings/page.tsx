@@ -175,7 +175,7 @@ function StockHoldings() {
           <section aria-labelledby="all-holdings">
             <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3">
               <h2 id="all-holdings" className="text-[17px] font-semibold text-ink">
-                All holdings · {n}
+                All holdings ({n})
               </h2>
               <FilterPills
                 label="Show holdings listed in"
@@ -352,7 +352,7 @@ function WhatYouOwn({ summary }: { summary: Summary }) {
   const { currencies, segments } = summary;
   const currencyLine = currencies
     .map((c) => `${percent(c.share * 100, { decimals: 0 })} in ${c.name}`)
-    .join(" · ");
+    .join(", ");
   return (
     <section className="panel rounded-2xl p-6" aria-labelledby="what-you-own">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -368,7 +368,7 @@ function WhatYouOwn({ summary }: { summary: Summary }) {
             id: s.id,
             value: s.worth,
             color: segmentColour(s.colour),
-            label: `${s.label} · ${sgd(s.worth)} · ${percent(s.share * 100, { decimals: 0 })}`,
+            label: `${s.label}: ${sgd(s.worth)} (${percent(s.share * 100, { decimals: 0 })})`,
           }))}
         />
       </div>

@@ -105,7 +105,7 @@ export function DividendPanelView({ data, loading, error }: DividendState) {
                   <th className="num w-[104px]">Div/share&nbsp;TTM</th>
                   <th className="num w-[76px]">Yield</th>
                   <th className="num w-[112px]">Est. annual</th>
-                  <th className="num w-[120px]">Est. annual&nbsp;· SGD</th>
+                  <th className="num w-[120px]">Est. annual (SGD)</th>
                   <th className="w-[104px]">Last paid</th>
                 </tr>
               </thead>

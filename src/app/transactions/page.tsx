@@ -115,7 +115,7 @@ export default function TransactionsPage() {
           {count} {count === 1 ? "entry" : "entries"}
           {count > 0 && Math.abs(net) > 0.5 && (
             <>
-              {" · net "}
+              {", net "}
               <span className="tnum">
                 {net < 0 ? "−" : "+"}S$ {money(Math.abs(net), "SGD")}
               </span>

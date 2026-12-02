@@ -99,8 +99,8 @@ export function PerformancePanel() {
               <span className="min-w-0 text-ink-4">
                 market movement since {shortDate(change.from)}
                 {Math.abs(change.contributed) > 1 &&
-                  ` · S$ ${money(change.contributed, "SGD")} contributed`}
-                {scope === "ex-equity" && " · excludes employer equity"}
+                  `, with S$ ${money(change.contributed, "SGD")} contributed`}
+                {scope === "ex-equity" && ", not counting employer equity"}
               </span>
             </p>
           ) : (
@@ -152,9 +152,9 @@ export function PerformancePanel() {
               <thead>
                 <tr>
                   <th className="w-[110px]">Month end</th>
-                  <th className="num">Value&nbsp;· SGD</th>
-                  <th className="num">Invested&nbsp;· SGD</th>
-                  <th className="num">P/L&nbsp;· SGD</th>
+                  <th className="num">Value (SGD)</th>
+                  <th className="num">Invested (SGD)</th>
+                  <th className="num">P/L (SGD)</th>
                 </tr>
               </thead>
               <tbody>

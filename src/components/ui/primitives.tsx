@@ -178,7 +178,7 @@ export function StatCell({
 
 /* ----------------------- page sections (Employer equity style) ----------------------- */
 
-/** A heading above a group of panels: "Still vesting · 3 grants". */
+/** A heading above a group of panels: "Still vesting (3 grants)". */
 export function SectionHeading({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

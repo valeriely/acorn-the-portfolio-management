@@ -288,7 +288,7 @@ export function MoneyMap({
                           type="button"
                           disabled={empty}
                           onClick={() => setSelected(k)}
-                          title={empty ? `${r} · ${c}: none` : `${r} · ${c}: ${fmtPct(w)}`}
+                          title={empty ? `${r}, ${c}: none` : `${r}, ${c}: ${fmtPct(w)}`}
                           aria-pressed={on}
                           className={`h-[46px] rounded-[6px] text-[13px] font-semibold transition-[background-color,box-shadow] duration-200 ${on ? "shadow-[inset_0_0_0_2px_#F2F2F3]" : ""} ${empty ? "cursor-default" : "hover:brightness-110"}`}
                           style={{
@@ -351,12 +351,12 @@ export function MoneyMap({
                     <span className="mono shrink-0 rounded-[4px] border border-line-strong px-[5px] text-[11px] text-ink">{h.ticker}</span>
                     <span
                       className="min-w-0 flex-1 truncate text-ink-2"
-                      title={[h.via ? `${h.ticker} · via ${h.via}` : h.name, h.regions.join(", ")].filter(Boolean).join("\n")}
+                      title={[h.via ? `${h.ticker} via ${h.via}` : h.name, h.regions.join(", ")].filter(Boolean).join("\n")}
                     >
-                      {h.via ? `${h.ticker} · via ${h.via}` : h.name}
+                      {h.via ? `${h.ticker} via ${h.via}` : h.name}
                       {h.regions.length > 0 && (
                         <span className="text-ink-4">
-                          {" "}· {h.regions.length === 1 ? h.regions[0] : `${h.regions.length} regions`}
+                          {" "}({h.regions.length === 1 ? h.regions[0] : `${h.regions.length} regions`})
                         </span>
                       )}
                     </span>

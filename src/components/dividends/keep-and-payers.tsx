@@ -43,8 +43,8 @@ export function KeepCard({ data }: { data: DividendIncome }) {
         <StackedBar
           label="Dividends a year: what lands in your account and the tax withheld"
           segments={[
-            { id: "lands", value: net, color: LANDS, label: `Lands in your account · ${sgd(net)} · ${share(net)}` },
-            { id: "tax", value: tax, color: TAX, label: `Tax withheld · ${sgd(tax)} · ${share(tax)}` },
+            { id: "lands", value: net, color: LANDS, label: `Lands in your account: ${sgd(net)} (${share(net)})` },
+            { id: "tax", value: tax, color: TAX, label: `Tax withheld: ${sgd(tax)} (${share(tax)})` },
           ]}
         />
       </div>
@@ -81,7 +81,7 @@ export function KeepCard({ data }: { data: DividendIncome }) {
                     </span>
                   </td>
                   <td className="py-2 pr-3 text-ink-2">
-                    {t.market} · {Math.round(t.rate * 100)}%
+                    {t.market}, {Math.round(t.rate * 100)}%
                   </td>
                   <td className="tnum whitespace-nowrap py-2 pr-3 text-right text-ink-2">
                     of {sgd(t.gross, t.gross < 100 ? 2 : 0)}
@@ -142,7 +142,7 @@ export function PayersTable({ data }: { data: DividendIncome }) {
                 <th aria-hidden="true" className="w-[20px]" />
                 <th scope="col" className="num w-[140px]">Dividend per share</th>
                 <th aria-hidden="true" className="w-[20px]" />
-                <th scope="col" className="num w-[185px]">Dividend income a year · S$</th>
+                <th scope="col" className="num w-[185px]">Dividend income a year (S$)</th>
                 <th scope="col" className="num w-[60px]">Yield</th>
                 {showTrend && (
                   <th scope="col" className="w-[100px]">

@@ -35,18 +35,23 @@
        Deep blue   #1c3fb4 (solid)  capital coming back
        Cyan        #57c0d0 (dashed or text)  expected, upcoming, highlight
        Khaki       #9c9a6a          gone (sold) or a gap
-       Faint track rgba(255,255,255,0.08)  not yet, or empty */
+       Faint track rgba(255,255,255,0.08)  not yet, or empty
+     Employer equity has its own accents (below), from the same gradients. */
   --color-chart-bar: #2b8a9a; /* Tidal · Lagoon Teal: normal bars */
   --color-chart-bar-active: #57c0d0; /* Tidal · Cyan Glow: hovered/selected bar */
   --color-chart-track: rgba(255, 255, 255, 0.06);
   --color-caution: #c99a45; /* Ochre: earthy amber that sits with the teal–fern gradient */
   --color-caution-bg: rgba(201, 154, 69, 0.14);
-  /* Employer equity: where granted shares are. */
-  --color-equity-held: #2b8a9a; /* Lagoon teal: you have it */
-  --color-equity-sold: #9c9a6a;
-  --color-equity-sold-bg: rgba(156, 154, 106, 0.16);
-  --color-equity-sold-text: #c9c79a;
+  /* Employer equity: where granted shares are. Its own two accents, both
+     from the Overview cards' gradients, so it reads apart from dividends'
+     lagoon teal; what's still to come stays a grey track. */
+  --color-equity-held: #3fa8a0; /* Sea glass: you have it */
+  --color-equity-sold: #8e9450; /* Olive: gone, cashed out */
+  --color-equity-sold-bg: rgba(142, 148, 80, 0.18);
+  --color-equity-sold-text: #c3c88a;
   --color-equity-unvested: rgba(255, 255, 255, 0.08); /* faint track: not yet */
+  /* Bonds: the text on a gap year in the ladder. */
+  --color-gap-text: #c9c79a;
   --color-equity-track: rgba(255, 255, 255, 0.08);
   --color-upcoming: #57c0d0;
   --color-upcoming-bg: rgba(87, 192, 208, 0.08);
@@ -103,6 +108,10 @@
   --color-holding-6: var(--color-s6);
   --color-holding-7: var(--color-s7);
   --color-holding-other: #5c5c62;
+
+  /* Dividend income fills (the goal bar, and the Overview's dividend bars):
+     the "You put in" card's Lagoon teal → Sea glass → Fern. */
+  --gradient-income: linear-gradient(90deg, #2b8a9a 0%, #3fa8a0 55%, #5e8a40 100%);
 }
 
 @layer base {

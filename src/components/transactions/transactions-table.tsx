@@ -149,8 +149,8 @@ export function TransactionsTable({
               <th className="w-[64px]">Ccy</th>
               <th className="num w-[76px]">FX</th>
               <th className="num w-[76px]">Fees</th>
-              <th className="num w-[124px]">Amount&nbsp;· Local</th>
-              <th className="num w-[112px]">Amount&nbsp;· SGD</th>
+              <th className="num w-[124px]">Amount (local)</th>
+              <th className="num w-[112px]">Amount (SGD)</th>
               <th className="w-[62px]" />
             </tr>
           </thead>
