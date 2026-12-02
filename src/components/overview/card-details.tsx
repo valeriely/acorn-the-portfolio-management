@@ -56,7 +56,7 @@ const plural = (n: number, word: string, many = `${word}s`) => `${fmtShares(n)} 
 const list = (items: string[]) =>
   items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
-/** Employer shares above this share of your stocks get a "worth a look". */
+/** Employer equity above this share of your stocks get a "worth a look". */
 const CONCENTRATION_LIMIT = 0.25;
 
 /* --------------------------------- shell --------------------------------- */
@@ -719,7 +719,7 @@ export function EquityDetail({ snapshot, store, onClose }: { snapshot: Snapshot;
         linkLabel="Open employer equity"
         onClose={onClose}
         empty={{
-          title: "No employer shares... yet",
+          title: "No employer equity... yet",
           message:
             "Getting paid in shares is the best office perk going. If the boss hands you RSUs, add a grant and we’ll cheer on every vest on your way to FIRE.",
           action: (
