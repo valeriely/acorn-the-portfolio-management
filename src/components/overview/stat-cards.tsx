@@ -94,7 +94,7 @@ function SplitChange({ bought, employer }: { bought: number; employer: number })
   return (
     <span
       className="mt-1.5 flex items-center gap-3"
-      aria-label={`${signedThousands(bought)} on shares you bought, ${signedThousands(employer)} on employer shares`}
+      aria-label={`${signedThousands(bought)} on shares you bought, ${signedThousands(employer)} on employer equity`}
     >
       <span className="flex items-center gap-1.5" aria-hidden="true">
         <span className="h-2 w-2 rounded-full bg-white" />
@@ -183,7 +183,7 @@ export function StatCards() {
   const { totals, holdings } = snapshot;
   // What's in the market right now: the cost of the shares you still hold,
   // and how that has grown. Shares you've sold aren't counted (Stock holdings
-  // shows the same figures). Employer shares are split out by how many of
+  // shows the same figures). Employer equity is split out by how many of
   // each holding's shares came from vesting.
   const putIn = totals.costSGD;
   const fromEmployer = holdings.reduce(
@@ -192,7 +192,7 @@ export function StatCards() {
   );
   const yours = putIn - fromEmployer;
   const grown = totals.marketValueSGD - putIn;
-  // Today's worth, split the same way: employer shares at today's prices
+  // Today's worth, split the same way: employer equity at today's prices
   // (as "Held now" on Employer equity), and everything else.
   const employerNow = holdings.reduce(
     (s, h) => s + (h.quantity > 0 ? (h.rsuQuantity / h.quantity) * h.marketValueSGD : 0),

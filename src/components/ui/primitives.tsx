@@ -215,7 +215,7 @@ export function SummaryStat({
 
 /* ---------------------------------- labels --------------------------------- */
 
-/** Marks a holding that includes employer shares (RSUs). */
+/** Marks a holding that includes employer equity (RSUs). */
 export function RsuTag() {
   return <span className="pill shrink-0 border border-accent/30 text-[11px] text-accent">RSU</span>;
 }
