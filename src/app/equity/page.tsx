@@ -9,11 +9,14 @@ import {
   FullyVestedList,
   GrantCard,
   GrantDetail,
+  NewlyVested,
   Overview,
   VestingCalendar,
   type CalendarBlock,
+  type DueVest,
   type GrantView,
-} from "@/components/equity/equity-views";import { useAction, usePortfolio } from "@/components/data-context";
+} from "@/components/equity/equity-views";
+import { useAction, usePortfolio } from "@/components/data-context";
 import { GrantDialog } from "@/components/equity/grant-dialog";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { useTransactionDialog } from "@/components/transactions/transaction-dialog";
@@ -180,16 +183,26 @@ export default function EquityPage() {
     if (!equity) return [];
 
     return [...soldByInstrument.entries()]
-      .map(([instrumentId, sold]) => {
+      .map(([instrumentId]) => {
         const sells = (store?.transactions ?? []).filter(
           (t) => t.instrumentId === instrumentId && t.type === "SELL",
         );
 
         const taggedByGrant = new Map<string, number>();
-        let untagged = 0;
+        let untaggedSold = 0;
+        let taggedSold = 0;
+        let taggedProceedsSGD = 0;
+        let untaggedProceedsSGD = 0;
         for (const t of sells) {
-          if (t.grantId) taggedByGrant.set(t.grantId, (taggedByGrant.get(t.grantId) ?? 0) + t.quantity);
-          else untagged += t.quantity;
+          const proceeds = (t.quantity * t.price - t.fee) * t.fxRate;
+          if (t.grantId) {
+            taggedByGrant.set(t.grantId, (taggedByGrant.get(t.grantId) ?? 0) + t.quantity);
+            taggedSold += t.quantity;
+            taggedProceedsSGD += proceeds;
+          } else {
+            untaggedSold += t.quantity;
+            untaggedProceedsSGD += proceeds;
+          }
         }
 
         const grants = equity.grants
@@ -211,6 +224,16 @@ export default function EquityPage() {
           })
           .sort((a, b) => (a.firstVestDate < b.firstVestDate ? -1 : 1));
 
+        // Untagged sales only count against grants for the RSU part of them:
+        // the engine sells shares bought outright (ESPP, market buys) first,
+        // so what's left is net received − tagged sold − RSU shares still held.
+        const holding = snapshot?.holdings.find((h) => h.instrument.id === instrumentId);
+        const netReceived = grants.reduce((sum, g) => sum + g.net, 0);
+        const untagged = Math.min(
+          untaggedSold,
+          Math.max(0, Math.round(netReceived - taggedSold - (holding?.rsuQuantity ?? 0))),
+        );
+
         // FIFO only covers what's left after honouring every explicit tag,
         // and only up to what each grant still has left to give.
         let remaining = untagged;
@@ -231,19 +254,22 @@ export default function EquityPage() {
           })
           .filter((a) => a.shares > 0);
 
-        const totalVested = grants.reduce((sum, g) => sum + g.net, 0);
-        const saleDates = [...new Set(sells.map((t) => t.date))].sort();
+        const totalVested = netReceived;
+        const rsuSells = sells.filter((t) => t.grantId || untagged > 0);
+        const saleDates = [...new Set(rsuSells.map((t) => t.date))].sort();
+        const rsuSold = taggedSold + untagged;
 
         return {
           instrument: grants.length > 0 ? equity.grants.find((g) => g.instrument.id === instrumentId)!.instrument : null,
-          totalSold: sold.quantity,
+          totalSold: rsuSold,
           totalVested,
-          stillHeld: totalVested - sold.quantity,
+          stillHeld: totalVested - rsuSold,
           allocations,
           saleDates,
           fullyRecorded: untagged === 0,
-          proceedsSGD: sold.proceedsSGD,
-          realizedSGD: snapshot?.holdings.find((h) => h.instrument.id === instrumentId)?.realizedSGD ?? 0,
+          // Only RSU sales: tagged ones exactly, untagged ones pro rata.
+          proceedsSGD: taggedProceedsSGD + (untaggedSold ? (untaggedProceedsSGD * untagged) / untaggedSold : 0),
+          realizedSGD: holding?.realizedSGD ?? 0,
         };
       })
       .filter((b): b is SaleBreakdown => b.instrument !== null);
@@ -268,51 +294,66 @@ export default function EquityPage() {
   // own — the price, and any tax withholding, are facts this app can't
   // assume. But recording a known batch of them should still take one click
   // per grant, not one dialog per tranche.
-  const recordOverdue = async (summary: GrantSummary) => {
-    const items = overdueRows(summary);
+  const recordOverdue = (summary: GrantSummary) =>
+    recordVests(overdueRows(summary).map((e) => ({ summary, date: e.date, shares: e.shares })));
+
+  /** Records a batch of due vests, across one grant or many, each priced at
+   *  its own vesting date. */
+  const recordVests = async (items: Array<{ summary: GrantSummary; date: string; shares: number }>) => {
     if (items.length === 0) return;
 
     await run(async (send) => {
       const failed: string[] = [];
       let recordedShares = 0;
-
-      for (const event of items) {
-        try {
-          const res = await fetch(
-            `/api/quote?instrument=${encodeURIComponent(summary.instrument.id)}&date=${event.date}`,
+      // Several grants often vest on the same day: one price lookup each.
+      const quotes = new Map<string, Promise<{ price?: number; fxRate?: number }>>();
+      const quote = (instrumentId: string, date: string) => {
+        const key = `${instrumentId}|${date}`;
+        if (!quotes.has(key)) {
+          quotes.set(
+            key,
+            fetch(`/api/quote?instrument=${encodeURIComponent(instrumentId)}&date=${date}`).then((r) => r.json()),
           );
-          const data = await res.json();
+        }
+        return quotes.get(key)!;
+      };
+
+      for (const { summary, date, shares } of items) {
+        const what = `${summary.grant.label} ${shortDate(date)}`;
+        try {
+          const data = await quote(summary.instrument.id, date);
           if (!data.price) {
-            failed.push(shortDate(event.date));
+            failed.push(what);
             continue;
           }
           const currency = summary.instrument.currency;
           const fxRate = currency === "SGD" ? 1 : (data.fxRate ?? market?.fx[currency] ?? 1);
           await send("/api/transactions", "POST", {
             type: "RSU_VEST",
-            date: event.date,
+            date,
             instrumentId: summary.instrument.id,
-            quantity: event.shares,
+            quantity: shares,
             price: data.price,
             currency,
             fxRate,
             fee: 0,
             grantId: summary.grant.id,
           });
-          recordedShares += event.shares;
+          recordedShares += shares;
         } catch {
-          failed.push(shortDate(event.date));
+          failed.push(what);
         }
       }
 
       const ok = items.length - failed.length;
+      const tickers = [...new Set(items.map((i) => i.summary.instrument.ticker))].join(" and ");
       if (ok === 0) {
-        toast.error(`Couldn't find a price for any of the ${items.length} overdue vests. Record ${items.length === 1 ? "it" : "them"} by hand instead.`);
+        toast.error(`Couldn't find a price for any of the ${items.length} vests. Record ${items.length === 1 ? "it" : "them"} by hand instead.`);
       } else if (failed.length === 0) {
-        toast.success(`Recorded ${ok} vest${ok === 1 ? "" : "s"} for ${summary.instrument.ticker} — ${formatShares(recordedShares)} shares, priced at each vesting date.`);
+        toast.success(`Recorded ${ok} vest${ok === 1 ? "" : "s"} for ${tickers}: ${formatShares(recordedShares)} shares, priced at each vesting date.`);
       } else {
         toast.success(
-          `Recorded ${ok} of ${items.length} vests for ${summary.instrument.ticker} (${formatShares(recordedShares)} shares). No price found for ${failed.join(", ")} — record ${failed.length === 1 ? "it" : "those"} by hand.`,
+          `Recorded ${ok} of ${items.length} vests for ${tickers} (${formatShares(recordedShares)} shares). No price found for ${failed.join(", ")}; record ${failed.length === 1 ? "it" : "those"} by hand.`,
         );
       }
     });
@@ -395,6 +436,35 @@ export default function EquityPage() {
     return [...blocks.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [views, market]);
+
+  // Every vest whose date has passed but isn't recorded yet, oldest first.
+  const dueVests = useMemo(
+    () =>
+      views
+        .flatMap((v) =>
+          overdueRows(v.summary).map((e) => ({
+            summary: v.summary,
+            item: {
+              grantId: v.summary.grant.id,
+              label: v.summary.grant.label,
+              ticker: v.summary.instrument.ticker,
+              date: e.date,
+              shares: e.shares,
+            } satisfies DueVest,
+          })),
+        )
+        .sort((a, b) => (a.item.date < b.item.date ? -1 : a.item.date > b.item.date ? 1 : a.item.label.localeCompare(b.item.label))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [views],
+  );
+  const addDueVests = (chosen: DueVest[]) => {
+    const picked = new Set(chosen.map((d) => `${d.grantId}|${d.date}`));
+    return recordVests(
+      dueVests
+        .filter((d) => picked.has(`${d.item.grantId}|${d.item.date}`))
+        .map((d) => ({ summary: d.summary, date: d.item.date, shares: d.item.shares })),
+    );
+  };
 
   if (loading || !equity) {
     return (
@@ -516,7 +586,17 @@ export default function EquityPage() {
               <h2 aria-hidden="true" className="invisible mb-3 text-[17px] font-semibold max-[899px]:hidden">
                 &nbsp;
               </h2>
-              <VestingCalendar blocks={calendar} showTicker={showTicker} />
+              <div className="flex flex-col gap-4">
+                {dueVests.length > 0 && (
+                  <NewlyVested
+                    items={dueVests.map((d) => d.item)}
+                    showTicker={showTicker}
+                    pending={pending}
+                    onAdd={addDueVests}
+                  />
+                )}
+                <VestingCalendar blocks={calendar} showTicker={showTicker} />
+              </div>
             </div>
           </div>
           )}

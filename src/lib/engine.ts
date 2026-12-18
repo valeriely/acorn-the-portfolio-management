@@ -76,7 +76,11 @@ function dispose(state: InstrumentState, tx: Transaction) {
   state.realizedSGD += proceedsLocal * tx.fxRate - releasedSGD;
   state.feesSGD += tx.fee * tx.fxRate;
 
-  const rsuShare = state.quantity > 0 ? Math.min(state.rsuQuantity, (state.rsuQuantity / state.quantity) * qty) : 0;
+  // Which shares left: a disposal tagged to a grant (a tagged sale, or tax
+  // withholding) comes out of RSU shares; an untagged sale comes out of
+  // shares bought outright first (ESPP, market buys), RSUs only after those.
+  const otherQuantity = Math.max(0, state.quantity - state.rsuQuantity);
+  const rsuShare = Math.min(state.rsuQuantity, tx.grantId ? qty : Math.max(0, qty - otherQuantity));
   state.quantity -= qty;
   state.costLocal -= releasedLocal;
   state.costSGD -= releasedSGD;

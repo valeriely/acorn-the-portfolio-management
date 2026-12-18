@@ -13,7 +13,8 @@ import { money, shortDate } from "@/lib/format";
 /* ---------------------------------------------------------------------------
    Four summary cards, named and ordered like the sidebar: bonds, stock
    holdings, dividends, employer equity. Each shows one
-   headline number; clicking it opens the full detail in a panel underneath.
+   headline number; clicking it opens the full detail in a panel right under
+   that card's row.
    One panel at a time; it keeps the last content while it closes so the
    collapse animates instead of snapping shut. The panels themselves are in
    card-details.tsx.
@@ -25,6 +26,23 @@ import { money, shortDate } from "@/lib/format";
 type CardKey = "holdings" | "dividends" | "equity" | "bonds";
 
 const iconClass = "h-[18px] w-[18px]";
+
+/** Cards in grid order. Cards take even CSS `order`s; the detail panel takes
+ *  the odd one right after the last card in the clicked card's row, so it
+ *  opens directly under that row: 1 column on phones, 2 on tablets, 4 wide.
+ *  Literal class strings, so Tailwind sees them. */
+const CARD_ORDER: Record<CardKey, string> = {
+  bonds: "order-[0]",
+  holdings: "order-[2]",
+  dividends: "order-[4]",
+  equity: "order-[6]",
+};
+const PANEL_ORDER: Record<CardKey, string> = {
+  bonds: "order-[1] md:order-[3] xl:order-[7]",
+  holdings: "order-[3] md:order-[3] xl:order-[7]",
+  dividends: "order-[5] md:order-[7] xl:order-[7]",
+  equity: "order-[7] md:order-[7] xl:order-[7]",
+};
 
 const ICONS: Record<CardKey, ReactNode> = {
   holdings: (
@@ -77,7 +95,7 @@ function SummaryCard({
       onClick={onToggle}
       aria-expanded={open}
       aria-controls="portfolio-card-detail"
-      className={`group flex min-h-[200px] w-full flex-col rounded-2xl border bg-panel p-5 text-left text-ink transition-[border-color,transform,background-color] duration-200 ease-out hover:-translate-y-1 hover:border-line-strong active:translate-y-0 active:scale-[0.99] motion-reduce:transform-none ${
+      className={`${CARD_ORDER[id]} group flex min-h-[200px] w-full flex-col rounded-2xl border bg-panel p-5 text-left text-ink transition-[border-color,transform,background-color] duration-200 ease-out hover:-translate-y-1 hover:border-line-strong active:translate-y-0 active:scale-[0.99] motion-reduce:transform-none ${
         open ? "border-accent/30 bg-raised" : "border-line"
       }`}
     >
@@ -225,26 +243,27 @@ export function PortfolioCards() {
           open={open === "equity"}
           onToggle={() => toggle("equity")}
         />
-      </div>
-
-      {/* Expands from zero height using a grid-row transition, so it can grow to
-          whatever the content needs without measuring it. */}
-      <div
-        id="portfolio-card-detail"
-        className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out motion-reduce:transition-none ${
-          open ? "mt-4 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"
-        }`}
-        aria-hidden={!open}
-        inert={!open}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div key={shown} className={open ? "rise-in" : ""}>
-            {shown === "holdings" && <HoldingsDetail snapshot={snapshot} income={income} onClose={close} />}
-            {shown === "dividends" && store && (
-              <DividendsDetail store={store} forecast={dividends} income={income} onClose={close} />
-            )}
-            {shown === "equity" && store && <EquityDetail snapshot={snapshot} store={store} onClose={close} />}
-            {shown === "bonds" && <BondsDetail bonds={bonds} asOf={asOf} fx={market?.fx} onClose={close} />}
+        {/* Expands from zero height using a grid-row transition, so it can grow to
+            whatever the content needs without measuring it. Spans the full width,
+            placed (via `order`) right under the clicked card's row. When closed,
+            a negative margin cancels the grid gap it would otherwise leave. */}
+        <div
+          id="portfolio-card-detail"
+          className={`${PANEL_ORDER[shown]} col-span-full grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out motion-reduce:transition-none ${
+            open ? "grid-rows-[1fr] opacity-100" : "-mt-4 grid-rows-[0fr] opacity-0"
+          }`}
+          aria-hidden={!open}
+          inert={!open}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div key={shown} className={open ? "rise-in" : ""}>
+              {shown === "holdings" && <HoldingsDetail snapshot={snapshot} income={income} onClose={close} />}
+              {shown === "dividends" && store && (
+                <DividendsDetail store={store} forecast={dividends} income={income} onClose={close} />
+              )}
+              {shown === "equity" && store && <EquityDetail snapshot={snapshot} store={store} onClose={close} />}
+              {shown === "bonds" && <BondsDetail bonds={bonds} asOf={asOf} fx={market?.fx} onClose={close} />}
+            </div>
           </div>
         </div>
       </div>

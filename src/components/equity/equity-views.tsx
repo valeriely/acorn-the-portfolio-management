@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { Check, Close, Pencil, Trash, Warning } from "@/components/ui/icons";
@@ -88,6 +88,12 @@ export function Overview({
         <h2 className="text-[15px] font-semibold text-ink">Where your {fmtShares(totalGranted)} shares are</h2>
         <p className="text-[13px] text-ink-2">{priceNote}</p>
       </div>
+      {/* Spell out the split, so it's clear each share is counted once:
+          vested shares are either still held or sold, never both. */}
+      <p className="tnum mt-1 text-[13px] text-ink-2">
+        {fmtShares(held + sold)} vested so far ({fmtShares(held)} still held + {fmtShares(sold)} sold)
+        {unvested > 0 && <>, {fmtShares(unvested)} still to vest</>}.
+      </p>
       <div className="mt-4">
         <StackedBar
           label="Where your shares are"
@@ -95,7 +101,7 @@ export function Overview({
         />
       </div>
       <div className="mt-5 grid grid-cols-1 gap-5 min-[900px]:grid-cols-3">
-        <Stat color={HELD} label="Held now" value={sgd(heldValueSGD)} note={`${plural(held, "share")}, in your portfolio`} />
+        <Stat color={HELD} label="Held now" value={sgd(heldValueSGD)} note={`${plural(held, "vested share")} you still own`} />
         <Stat
           color={SOLD}
           label="Sold"
@@ -103,7 +109,7 @@ export function Overview({
           note={
             sold > 0 ? (
               <>
-                {plural(sold, "share")}, <Delta value={realizedSGD} decimals={0} /> realised
+                {plural(sold, "vested share")} sold, <Delta value={realizedSGD} decimals={0} /> realised
               </>
             ) : (
               "None sold yet"
@@ -257,6 +263,105 @@ export function FullyVestedList({ views, showTicker, onOpen }: { views: GrantVie
         );
       })}
     </ul>
+  );
+}
+
+/* ----------------------------- newly vested ------------------------------ */
+
+export interface DueVest {
+  grantId: string;
+  label: string;
+  ticker: string;
+  date: string;
+  shares: number;
+}
+
+const dueKey = (d: DueVest) => `${d.grantId}|${d.date}`;
+
+/**
+ * Vests whose date has passed but that nobody has recorded yet, across every
+ * grant. Each one is ticked by default; "Add to grant" records the ticked ones
+ * at the price on their vesting date.
+ */
+export function NewlyVested({
+  items,
+  showTicker,
+  pending,
+  onAdd,
+}: {
+  items: DueVest[];
+  showTicker: boolean;
+  pending: boolean;
+  onAdd: (items: DueVest[]) => void;
+}) {
+  // Unticked rows are remembered; new rows that show up arrive ticked.
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  const chosen = items.filter((d) => !skipped.has(dueKey(d)));
+  const chosenShares = chosen.reduce((s, d) => s + d.shares, 0);
+  const toggle = (key: string) =>
+    setSkipped((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  return (
+    <section
+      aria-label="Newly vested"
+      className="rounded-2xl border p-5"
+      style={{ background: "var(--color-upcoming-bg)", borderColor: "var(--color-upcoming-border)" }}
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+          <span className="h-2 w-2 rounded-full" style={{ background: "var(--color-upcoming)" }} aria-hidden="true" />
+          Newly vested
+        </h2>
+        <span className="text-[12.5px]" style={{ color: "var(--color-upcoming)" }}>
+          {items.length} not added yet
+        </span>
+      </div>
+      <p className="description mt-0.5">Check these match your statement, then add them to their grants.</p>
+      <ul className="mt-3 flex flex-col gap-1">
+        {items.map((d) => {
+          const key = dueKey(d);
+          return (
+            <li key={key}>
+              <label className="tnum flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-[13px] hover:bg-white/[0.03]">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 shrink-0"
+                  style={{ accentColor: "var(--color-upcoming)" }}
+                  checked={!skipped.has(key)}
+                  onChange={() => toggle(key)}
+                  disabled={pending}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-ink">
+                    {showTicker && <span className="text-ink-3">{d.ticker}: </span>}
+                    {d.label}
+                  </span>
+                  <span className="block text-[12px] text-ink-3">Vested {shortDate(d.date)}</span>
+                </span>
+                <span className="shrink-0 text-right text-ink-2">{plural(d.shares, "share")}</span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      <button
+        type="button"
+        className="btn btn-primary mt-3 w-full"
+        disabled={chosen.length === 0 || pending}
+        onClick={() => onAdd(chosen)}
+      >
+        {pending
+          ? "Adding…"
+          : chosen.length === 0
+            ? "Nothing ticked"
+            : `Add to grant${chosen.length === 1 ? "" : "s"} (${plural(chosenShares, "share")})`}
+      </button>
+    </section>
   );
 }
 
