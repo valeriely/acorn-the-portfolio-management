@@ -1,6 +1,7 @@
 import { DEMO } from "@/lib/demo";
 import { NextResponse } from "next/server";
 import { parseBackup, toBackup } from "@/lib/backup";
+import { fillMissingFx } from "@/lib/fill-fx";
 import { fail, ok } from "@/lib/respond";
 import { readStore, replaceStore } from "@/lib/store";
 import { ValidationError } from "@/lib/validate";
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => {
       throw new ValidationError("That file isn't valid JSON");
     });
+    // Rates the file left out are looked up (and noted), never guessed.
+    const fxFilled = await fillMissingFx(body);
     const store = parseBackup(body);
     const { savedCopy } = await replaceStore(store);
     return ok({
@@ -39,6 +42,7 @@ export async function POST(request: Request) {
       instruments: store.instruments.length,
       transactions: store.transactions.length,
       grants: store.grants.length,
+      fxFilled,
     });
   } catch (error) {
     return fail(error);
